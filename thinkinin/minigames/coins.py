@@ -33,7 +33,7 @@ class Coins(KeypadMiniGame):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.frame = Sprite("monedas/cuadrado2.png", center=(config.SCREEN_WIDTH // 2, 180))
+        self.frame = Sprite("coins/tray_wide.png", center=(config.SCREEN_WIDTH // 2, 180))
         self.columns = 1
         self.new_question()
 

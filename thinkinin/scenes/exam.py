@@ -23,19 +23,19 @@ class _ExamScreen(Scene):
     def __init__(self, ctx: Context, main_button: str) -> None:
         super().__init__(ctx)
         self.board = board_background()
-        self.panel = Sprite("examen/comentario.png", center=(320, 235))
-        self.logo = Sprite(ctx.localized("examen/{lang}/logo.png"), center=(320, 100))
+        self.panel = Sprite("exam/panel.png", center=(320, 235))
+        self.logo = Sprite(ctx.localized("exam/{lang}/title.png"), center=(320, 100))
         self.mascot = Mascot()
         self.main_button = Button(
             ctx,
-            ctx.localized(f"examen/{{lang}}/{main_button}0.png"),
-            ctx.localized(f"examen/{{lang}}/{main_button}1.png"),
+            ctx.localized(f"exam/{{lang}}/{main_button}.png"),
+            ctx.localized(f"exam/{{lang}}/{main_button}_hover.png"),
             center=MAIN_BUTTON_CENTER,
         )
         self.back_button = Button(
             ctx,
-            ctx.localized("practicas/{lang}/volver.png"),
-            ctx.localized("practicas/{lang}/volver1.png"),
+            ctx.localized("practice/{lang}/back.png"),
+            ctx.localized("practice/{lang}/back_hover.png"),
             center=BACK_BUTTON_CENTER,
         )
         self.small_text = Text(config.UI_FONT, 12, config.WHITE)
@@ -62,7 +62,7 @@ class ExamScene(_ExamScreen):
     """The exam lobby, showing the best student so far."""
 
     def __init__(self, ctx: Context) -> None:
-        super().__init__(ctx, "bentrar")
+        super().__init__(ctx, "start")
         self.hint.reset(ctx.tr("exam.intro"))
         self.record_text = Text(config.CHALK_FONT, 30, config.RED)
 
@@ -106,7 +106,7 @@ class BetweenTestsScene(_ExamScreen):
     """Announces the next test. The player continues or abandons the exam."""
 
     def __init__(self, ctx: Context, number: int, game: type[MiniGame]) -> None:
-        super().__init__(ctx, "bcont")
+        super().__init__(ctx, "continue")
         self.number = number
         self.game = game
         self.hint.reset(ctx.tr(f"game.{game.key}.description"))

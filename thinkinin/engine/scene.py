@@ -22,7 +22,7 @@ class Cursor:
     """The custom mouse pointer."""
 
     def __init__(self) -> None:
-        self.image = assets.image("menu/raton.png", colorkey=config.COLORKEY_GREEN)
+        self.image = assets.image("common/cursor.png", colorkey=config.COLORKEY_GREEN)
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.blit(self.image, pygame.mouse.get_pos())
@@ -48,7 +48,7 @@ class Context:
 
     def localized(self, path: str) -> str:
         """Fill the ``{lang}`` placeholder of a language-specific asset path."""
-        return path.format(lang=int(self.language))
+        return path.format(lang=self.language.code)
 
 
 class Scene:

@@ -77,10 +77,10 @@ class Mascot:
 
     def __init__(self) -> None:
         self.idle = Animation(
-            [f"caracol/mover/{n}.png" for n in range(11)], self.FRAME_MS, self.POSITION
+            [f"mascot/idle/{n}.png" for n in range(11)], self.FRAME_MS, self.POSITION
         )
         self.talking = Animation(
-            [f"caracol/hablar/{n}.png" for n in range(13)], self.FRAME_MS, self.POSITION
+            [f"mascot/talking/{n}.png" for n in range(13)], self.FRAME_MS, self.POSITION
         )
 
     def draw(self, surface: pygame.Surface, talking: bool) -> None:
@@ -89,7 +89,7 @@ class Mascot:
 
 def speech_bubble() -> Sprite:
     """The translucent bubble the mascot's hints are written in."""
-    return Sprite(assets.image("menu/comentario.png", alpha=175), topleft=(300, 175))
+    return Sprite(assets.image("common/speech_bubble.png", alpha=175), topleft=(300, 175))
 
 
 def board_background() -> Sprite:

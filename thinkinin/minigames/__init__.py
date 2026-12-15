@@ -15,7 +15,7 @@ from .odd_one_out import OddOneOut
 from .signs import Signs
 from .simon import Simon
 
-# Order matters: it matches the practice screen icons (images/practicas/1.png ... 10.png).
+# Order matters: it matches the practice screen icons (images/practice/icons/1.png ... 10.png).
 GAMES: tuple[type[MiniGame], ...] = (
     Algebra,
     Signs,

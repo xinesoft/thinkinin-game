@@ -26,7 +26,7 @@ def coin_image(value: int) -> pygame.Surface:
     The background is keyed from the corner pixel because the GIFs are not
     all pure white (the 10 coin's is (254, 255, 252)).
     """
-    surface = assets.image(f"monedas/{value}.gif")
+    surface = assets.image(f"coins/{value}.gif")
     surface.set_colorkey(surface.get_at((0, 0)))
     return surface
 
@@ -65,8 +65,8 @@ class Money(MiniGame):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.left_box = Button(ctx, "monedas/cuadrado.png", center=(183, 263))
-        self.right_box = Button(ctx, "monedas/cuadrado.png", center=(457, 263))
+        self.left_box = Button(ctx, "coins/tray.png", center=(183, 263))
+        self.right_box = Button(ctx, "coins/tray.png", center=(457, 263))
         self.rows = 2
         self.new_question()
 

@@ -23,9 +23,9 @@ class Countdown:
 
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
-        self.overlay = Sprite("menu/fondon.png", topleft=(0, 0))
+        self.overlay = Sprite("countdown/overlay.png", topleft=(0, 0))
         self.digits = {
-            n: Sprite(f"comienzo/{n}.png", center=config.SCREEN_CENTER)
+            n: Sprite(f"countdown/{n}.png", center=config.SCREEN_CENTER)
             for n in range(1, self.SECONDS + 1)
         }
         self.remaining = self.SECONDS
@@ -50,7 +50,7 @@ class Countdown:
 
 CLEAR = "clear"
 ENTER = "enter"
-# Order matches the keypad images panel/0.png ... panel/11.png.
+# Keypad layout, row by row. Each key's image is images/keypad/<key>.png.
 KEYPAD_KEYS = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", CLEAR, ENTER)
 
 _KEY_BINDINGS: dict[int, str] = {
@@ -78,7 +78,7 @@ class NumericKeypad:
         for index, key in enumerate(KEYPAD_KEYS):
             row, column = divmod(index, self.COLUMNS)
             topleft = (self.ORIGIN[0] + column * self.STEP[0], self.ORIGIN[1] + row * self.STEP[1])
-            self.buttons[key] = Sprite(f"panel/{index}.png", topleft=topleft)
+            self.buttons[key] = Sprite(f"keypad/{key}.png", topleft=topleft)
         self.hovered: str | None = None
 
     def key_for_event(self, event: pygame.event.Event) -> str | None:
@@ -143,17 +143,17 @@ class AnswerInput:
 
 
 class SignPad:
-    """Four buttons for +, -, x and : (images panel/00.png ... panel/03.png)."""
+    """Four buttons for +, -, x and :."""
 
-    COUNT = 4
+    IMAGES = ("plus", "minus", "multiply", "divide")
     ORIGIN = (config.SCREEN_WIDTH // 2 - 160, 325)
     STEP = 80
 
     def __init__(self) -> None:
         self.active = False
         self.buttons = [
-            Sprite(f"panel/0{i}.png", topleft=(self.ORIGIN[0] + i * self.STEP, self.ORIGIN[1]))
-            for i in range(self.COUNT)
+            Sprite(f"signs/{name}.png", topleft=(self.ORIGIN[0] + i * self.STEP, self.ORIGIN[1]))
+            for i, name in enumerate(self.IMAGES)
         ]
 
     def sign_at(self, pos: tuple[int, int]) -> int | None:
@@ -171,7 +171,7 @@ class SignPad:
 CARD_FACES = 20
 CARD_DECKS = 3
 CARD_STEP = (50, 66)
-CARD_BACK = "cartas/back.png"
+CARD_BACK = "cards/back.png"
 
 
 def random_deck() -> int:
@@ -179,7 +179,7 @@ def random_deck() -> int:
 
 
 def card_image(deck: int, face: int) -> str:
-    return f"cartas/{deck}/{face}.png"
+    return f"cards/deck_{deck}/{face}.png"
 
 
 class Card:

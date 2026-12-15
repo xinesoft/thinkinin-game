@@ -27,12 +27,14 @@ class PracticeScene(Scene):
         self.board = board_background()
         self.bubble = speech_bubble()
         self.mascot = Mascot()
-        self.logo = Sprite(ctx.localized("practicas/{lang}/logo.png"), center=(320, 100))
-        self.tests_label = Sprite("practicas/pruebas.png", center=(config.SCREEN_WIDTH // 4, 200))
+        self.logo = Sprite(ctx.localized("practice/{lang}/title.png"), center=(320, 100))
+        self.tests_label = Sprite(
+            ctx.localized("practice/{lang}/tests.png"), center=(config.SCREEN_WIDTH // 4, 200)
+        )
         self.back_button = Button(
             ctx,
-            ctx.localized("practicas/{lang}/volver.png"),
-            ctx.localized("practicas/{lang}/volver1.png"),
+            ctx.localized("practice/{lang}/back.png"),
+            ctx.localized("practice/{lang}/back_hover.png"),
             center=(100, config.SCREEN_HEIGHT - 80),
         )
         self.game_buttons: list[tuple[Button, type[MiniGame]]] = []
@@ -40,7 +42,10 @@ class PracticeScene(Scene):
             row, column = divmod(index, ICONS_PER_ROW)
             center = (ICON_ORIGIN[0] + column * ICON_STEP[0], ICON_ORIGIN[1] + row * ICON_STEP[1])
             button = Button(
-                ctx, f"practicas/{index + 1}.png", f"practicas/_{index + 1}.png", center=center
+                ctx,
+                f"practice/icons/{index + 1}.png",
+                f"practice/icons/{index + 1}_hover.png",
+                center=center,
             )
             self.game_buttons.append((button, game))
         self.title_text = Text(config.UI_FONT, 20, config.ORANGE)

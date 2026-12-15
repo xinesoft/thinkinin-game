@@ -18,11 +18,11 @@ class _ResultsBase(Scene):
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
         self.board = board_background()
-        self.logo = Sprite(ctx.localized("resultado/{lang}/logo.png"), center=(CENTER_X, 100))
+        self.logo = Sprite(ctx.localized("results/{lang}/title.png"), center=(CENTER_X, 100))
         self.continue_button = Button(
             ctx,
-            ctx.localized("resultado/{lang}/continuar.png"),
-            ctx.localized("resultado/{lang}/_continuar.png"),
+            ctx.localized("results/{lang}/continue.png"),
+            ctx.localized("results/{lang}/continue_hover.png"),
             center=(CENTER_X, 370),
         )
 
@@ -46,7 +46,7 @@ class ScoreScene(_ResultsBase):
         self.shown = 0.0
         self.reveal_timer: Timer | None = None
         self.record_badge = Sprite(
-            ctx.localized("resultado/{lang}/record.png"), center=SCORE_POSITION
+            ctx.localized("results/{lang}/new_record.png"), center=SCORE_POSITION
         )
         self.number = Text(config.CHALK_FONT, 200, config.CHALK_YELLOW)
 
@@ -84,7 +84,9 @@ class NameEntryScene(_ResultsBase):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.prompt = Sprite(ctx.localized("resultado/{lang}/nombre.png"), center=(CENTER_X, 200))
+        self.prompt = Sprite(
+            ctx.localized("results/{lang}/name_prompt.png"), center=(CENTER_X, 200)
+        )
         self.text = Text(config.CHALK_FONT, 75, config.CHALK_YELLOW)
         self.name = ""
 

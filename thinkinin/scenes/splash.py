@@ -39,7 +39,7 @@ class IntroScene(SplashScene):
     CAPTION_DELAY_MS = 3000
 
     def __init__(self, ctx: Context) -> None:
-        super().__init__(ctx, "menu/intro.png", LOGO_CENTER, self.DURATION_MS)
+        super().__init__(ctx, "splash/studio_logo.png", LOGO_CENTER, self.DURATION_MS)
         self.caption = Text(config.CHALK_FONT, 40)
 
     def draw(self, surface: pygame.Surface) -> None:
@@ -50,5 +50,5 @@ class IntroScene(SplashScene):
 
 def play_credits(ctx: Context) -> None:
     """The closing credits, then the studio logo."""
-    SplashScene(ctx, "menu/creditoses.png", config.SCREEN_CENTER, 7000).run()
-    SplashScene(ctx, "menu/intro.png", LOGO_CENTER, 3000).run()
+    SplashScene(ctx, "splash/credits.png", config.SCREEN_CENTER, 7000).run()
+    SplashScene(ctx, "splash/studio_logo.png", LOGO_CENTER, 3000).run()

@@ -30,7 +30,7 @@ class MemoryCards(MiniGame):
         super().__init__(ctx)
         self.back = assets.image(CARD_BACK)
         self.preview_digits = {
-            n: Sprite(f"cartas/{n}.png", center=(config.SCREEN_WIDTH // 2, 120))
+            n: Sprite(f"cards/preview_{n}.png", center=(config.SCREEN_WIDTH // 2, 120))
             for n in range(1, self.PREVIEW_SECONDS + 1)
         }
         self.preview_timer = Timer(self.PREVIEW_SECONDS * 1000)

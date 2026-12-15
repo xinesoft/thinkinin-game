@@ -9,7 +9,7 @@ SCREEN_CENTER = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
 FPS = 60
 
 WINDOW_TITLE = ":: XineSoft :: Thinkin'in Game."
-WINDOW_ICON = "menu/icono.gif"
+WINDOW_ICON = "common/icon.gif"
 
 # Audio mixer settings used by the original game.
 MIXER_FREQUENCY = 44100
@@ -29,19 +29,19 @@ COLORKEY_WHITE = (255, 255, 255)
 COLORKEY_GREEN = (0, 255, 0)
 
 # Fonts
-CHALK_FONT = "tiza.ttf"
-UI_FONT = "fuente.ttf"
+CHALK_FONT = "chalk.ttf"
+UI_FONT = "ui.ttf"
 
 # Sounds
 SOUND_CLICK = "click.ogg"
-SOUND_HOVER = "clack.ogg"
-SOUND_COUNTDOWN = "comienzo.ogg"
-MENU_THEME = "intro.ogg"
-GAME_THEMES = ("musica1.ogg", "musica2.ogg", "musica3.ogg")
+SOUND_HOVER = "hover.ogg"
+SOUND_COUNTDOWN = "countdown.ogg"
+MENU_THEME = "menu_theme.ogg"
+GAME_THEMES = ("game_theme_1.ogg", "game_theme_2.ogg", "game_theme_3.ogg")
 
 # Shared backgrounds
-BOARD_FULL = "menu/bpizarra.png"
-BOARD_TOP = "menu/pizarra.png"
+BOARD_FULL = "common/board.png"
+BOARD_TOP = "common/board_top.png"
 BOARD_TOP_CENTER = (SCREEN_WIDTH // 2, 142)
 
 # Mini-game rules

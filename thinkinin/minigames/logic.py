@@ -29,7 +29,7 @@ class Logic(KeypadMiniGame):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.pyramid = Sprite("practicas/hexa.png", center=config.BOARD_TOP_CENTER)
+        self.pyramid = Sprite("logic/pyramid.png", center=config.BOARD_TOP_CENTER)
         self.chalk = Text(config.CHALK_FONT, 40, config.WHITE)
         self.top_row: list[int] = []
         self.new_question()

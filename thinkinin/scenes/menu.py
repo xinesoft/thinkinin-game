@@ -21,7 +21,7 @@ class MenuScene(Scene):
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
         self.board = board_background()
-        self.logo = Sprite("menu/logo.png", center=(config.SCREEN_WIDTH // 2, 100))
+        self.logo = Sprite("menu/title.png", center=(config.SCREEN_WIDTH // 2, 100))
         self.bubble = speech_bubble()
         self.mascot = Mascot()
         self.hint_text = Text(config.UI_FONT, 12, config.WHITE)
@@ -33,17 +33,17 @@ class MenuScene(Scene):
         self.language = self.ctx.language
         x, y = config.SCREEN_WIDTH // 2 - 125, config.SCREEN_HEIGHT // 2
         entries: list[tuple[str, str, Callable[[], None]]] = [
-            ("practicas", "menu.practice", self.open_practice),
-            ("examen", "menu.exam", self.open_exam),
-            ("opciones", "menu.options", self.open_options),
-            ("salir", "menu.quit", self.quit),
+            ("practice", "menu.practice", self.open_practice),
+            ("exam", "menu.exam", self.open_exam),
+            ("options", "menu.options", self.open_options),
+            ("quit", "menu.quit", self.quit),
         ]
         self.entries = [
             (
                 Button(
                     self.ctx,
-                    self.ctx.localized(f"menu/{{lang}}/b{name}1.png"),
-                    self.ctx.localized(f"menu/{{lang}}/b{name}2.png"),
+                    self.ctx.localized(f"menu/{{lang}}/{name}.png"),
+                    self.ctx.localized(f"menu/{{lang}}/{name}_hover.png"),
                     center=(x, y + index * 50),
                 ),
                 hint_key,

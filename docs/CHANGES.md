@@ -9,7 +9,7 @@ I've rewritten the whole game as a proper Python package with English names, on 
 - `scenes/`: the menus, practice, exam, options and results screens.
 - `minigames/`: one file per game, built on a shared base that handles the countdown, the 60-second clock, the score display and scoring.
 - The ~20 copy-pasted keypad and hover-button blocks are now one keypad and one button class.
-- The assets moved into `thinkinin/assets/` unchanged.
+- The assets moved into `thinkinin/assets/`, with English folder and file names. The art itself is unchanged.
 - `pyproject.toml` makes it installable, and `python -m thinkinin` runs it.
 
 **Bugs fixed along the way:**
@@ -22,6 +22,8 @@ I've rewritten the whole game as a proper Python package with English names, on 
 - Exam scores could display as `0.30000000000000004`.
 - Some English text is corrected ("Sing" → "Sign", "Exam whit" → "Exam with").
 - The Memorize Cards hint said 5 seconds, but the cards are shown for 3.
+- The practice screen showed the Spanish "PRUEBAS :" label in English too. It now uses the English "TEST :" image that was already in the assets.
+- 29 unused asset files (old drafts and copies) were removed. They're still on `master`.
 
 **Small changes in how it plays:**
 - You can now type answers with the number row, not only the numpad. Enter submits and Backspace clears.

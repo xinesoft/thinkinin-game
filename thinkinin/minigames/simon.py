@@ -28,10 +28,10 @@ class Simon(MiniGame):
     hud_layout = board_hud(40, 100)
 
     PADS = (
-        ("simon/rojo.png", (187, 108)),
-        ("simon/verde.png", (322, 108)),
-        ("simon/azul.png", (187, 242)),
-        ("simon/amarillo.png", (322, 242)),
+        ("simon/red.png", (187, 108)),
+        ("simon/green.png", (322, 108)),
+        ("simon/blue.png", (187, 242)),
+        ("simon/yellow.png", (322, 242)),
     )
     START_LENGTH = 3
     START_DELAY_MS = 1000
@@ -41,7 +41,7 @@ class Simon(MiniGame):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.base = Sprite("simon/simon.png", center=config.SCREEN_CENTER)
+        self.base = Sprite("simon/board.png", center=config.SCREEN_CENTER)
         self.pads = [Sprite(image, topleft=pos) for image, pos in self.PADS]
         self.sequence = [random.randrange(len(self.PADS)) for _ in range(self.START_LENGTH)]
         self.length = self.START_LENGTH
@@ -62,7 +62,7 @@ class Simon(MiniGame):
     def light(self, pad: int) -> None:
         self.lit_pad = pad
         self.light_timer.restart()
-        self.ctx.audio.play(f"simon/{pad}.wav")
+        self.ctx.audio.play(f"simon/tone_{pad}.wav")
 
     def start_showing(self) -> None:
         while len(self.sequence) < self.length:

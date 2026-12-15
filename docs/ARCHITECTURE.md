@@ -90,9 +90,9 @@ classDiagram
 ```
 
 - `ctx.tr("menu.exam")` returns the string in the current language.
-- `ctx.localized("menu/{lang}/logo.png")` picks the image folder for the
-  current language, because text drawn into images lives in `images/.../0/`
-  (Spanish) and `images/.../1/` (English).
+- `ctx.localized("menu/{lang}/title.png")` picks the image folder for the
+  current language, because text drawn into images lives in `images/.../es/`
+  (Spanish) and `images/.../en/` (English).
 
 ## 3. How a screen runs
 
@@ -273,16 +273,24 @@ flowchart LR
 
 `engine/assets.py` loads files from `thinkinin/assets/` and caches them, so the
 same image is never read from disk twice. Images are converted for fast drawing
-when loaded. The folder and file names are kept from the original game:
+when loaded.
+
+Images that contain text have one version per language, in `es/` and `en/`
+subfolders. Buttons come as a pair: `name.png` and `name_hover.png`.
 
 | Folder | Contents |
 |--------|----------|
-| `images/menu/`, `practicas/`, `examen/`, `opciones/`, `resultado/` | Screen artwork. The `0/` and `1/` subfolders hold the Spanish and English versions of images with text. |
-| `images/panel/` | Keypad keys (`0.png`–`11.png`) and sign buttons (`00.png`–`03.png`) |
-| `images/cartas/` | Three card decks (`0/`, `1/`, `2/`) of 20 faces, plus the card back |
-| `images/monedas/`, `simon/`, `caracol/`, `comienzo/` | Coins, Simon pads, the snail mascot animations, and the countdown digits |
-| `fonts/` | `tiza.ttf` (chalk) and `fuente.ttf` (UI) |
-| `audio/` | Menu theme, three game themes, click and hover sounds, and the Simon tones |
+| `images/common/` | Blackboards (`board.png`, `board_top.png`), speech bubble, cursor and window icon |
+| `images/splash/` | Studio logo and credits |
+| `images/menu/`, `practice/`, `exam/`, `options/`, `results/` | Title and buttons for each screen (`es/`, `en/`). `practice/icons/` holds the ten game icons. `options/` also has the two language flags. |
+| `images/countdown/` | The 3-2-1 digits and the overlay shown behind them |
+| `images/mascot/` | Snail animation frames (`idle/`, `talking/`) |
+| `images/keypad/` | One image per key: `0.png`–`9.png`, `clear.png`, `enter.png` |
+| `images/signs/` | `plus`, `minus`, `multiply`, `divide` |
+| `images/cards/` | Three decks (`deck_0/`–`deck_2/`) of 20 faces, the card back, and the Memorize Cards preview digits |
+| `images/coins/`, `logic/`, `simon/` | Coins and trays, the number pyramid, and the Simon board and pads |
+| `fonts/` | `chalk.ttf` and `ui.ttf` |
+| `audio/` | `menu_theme.ogg`, `game_theme_1-3.ogg`, `click.ogg`, `hover.ogg`, `countdown.ogg`, and the Simon tones in `simon/` |
 
 ## 9. Tests
 

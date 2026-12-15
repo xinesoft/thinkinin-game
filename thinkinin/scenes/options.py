@@ -11,6 +11,7 @@ from .. import config
 from ..engine.graphics import Sprite, Text
 from ..engine.scene import Context, Scene
 from ..engine.ui import Button, board_background
+from ..i18n import Language
 
 LABEL_X = config.SCREEN_WIDTH / 5 * 2
 VALUE_X = config.SCREEN_WIDTH / 5 * 3.5
@@ -32,23 +33,21 @@ class OptionsScene(Scene):
     def load_localized(self) -> None:
         ctx = self.ctx
 
-        def button(
-            name: str, center: tuple[float, float], normal: str = "0", hover: str = "1"
-        ) -> Button:
+        def button(name: str, center: tuple[float, float]) -> Button:
             return Button(
                 ctx,
-                ctx.localized(f"opciones/{{lang}}/{name}{normal}.png"),
-                ctx.localized(f"opciones/{{lang}}/{name}{hover}.png"),
+                ctx.localized(f"options/{{lang}}/{name}.png"),
+                ctx.localized(f"options/{{lang}}/{name}_hover.png"),
                 center=center,
             )
 
-        self.logo = Sprite(ctx.localized("opciones/{lang}/logo.png"), center=(320, 100))
-        self.fullscreen_button = button("pcompleta", (LABEL_X, 190), "1", "2")
-        self.volume_button = button("volumen", (LABEL_X, 240))
-        self.language_button = button("lenguaje", (LABEL_X, 290))
-        self.reset_button = button("bdatos", (LABEL_X, 340))
-        self.apply_button = button("aplicar", (config.SCREEN_WIDTH / 2, 390))
-        self.back_button = button("volver", (100, 390))
+        self.logo = Sprite(ctx.localized("options/{lang}/title.png"), center=(320, 100))
+        self.fullscreen_button = button("fullscreen", (LABEL_X, 190))
+        self.volume_button = button("volume", (LABEL_X, 240))
+        self.language_button = button("language", (LABEL_X, 290))
+        self.reset_button = button("reset_scores", (LABEL_X, 340))
+        self.apply_button = button("apply", (config.SCREEN_WIDTH / 2, 390))
+        self.back_button = button("back", (100, 390))
         self.buttons = [
             self.fullscreen_button,
             self.volume_button,
@@ -58,17 +57,17 @@ class OptionsScene(Scene):
             self.back_button,
         ]
         self.yes = {
-            y: Sprite(ctx.localized("opciones/{lang}/si.png"), center=(VALUE_X, y))
+            y: Sprite(ctx.localized("options/{lang}/yes.png"), center=(VALUE_X, y))
             for y in (190, 340)
         }
         self.no = {
-            y: Sprite(ctx.localized("opciones/{lang}/no.png"), center=(VALUE_X, y))
+            y: Sprite(ctx.localized("options/{lang}/no.png"), center=(VALUE_X, y))
             for y in (190, 340)
         }
-        self.flags = [
-            Sprite("opciones/espanol.png", center=(VALUE_X, 290)),
-            Sprite("opciones/ingles.png", center=(VALUE_X, 290)),
-        ]
+        self.flags = {
+            language: Sprite(f"options/flag_{language.code}.png", center=(VALUE_X, 290))
+            for language in Language
+        }
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:

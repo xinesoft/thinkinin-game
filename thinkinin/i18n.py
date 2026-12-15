@@ -1,8 +1,7 @@
 """User-facing strings in Spanish and English.
 
-Text baked into images is selected by language index in the asset paths
-(e.g. ``images/menu/0/...`` for Spanish), so :class:`Language` values must
-match those directory names.
+Images that contain text come in one folder per language, named by
+:attr:`Language.code` (e.g. ``images/menu/es/`` and ``images/menu/en/``).
 
 Some labels keep the original game's odd capitalization ("TiEmpo",
 "ScorE") and leading spaces: the chalk font renders a nicer capital E, and
@@ -17,6 +16,11 @@ from enum import IntEnum
 class Language(IntEnum):
     SPANISH = 0
     ENGLISH = 1
+
+    @property
+    def code(self) -> str:
+        """ISO 639-1 code, also the name of the language's asset folders."""
+        return "es" if self is Language.SPANISH else "en"
 
     def toggled(self) -> Language:
         return Language.ENGLISH if self is Language.SPANISH else Language.SPANISH
