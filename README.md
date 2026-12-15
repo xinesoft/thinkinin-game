@@ -1,29 +1,98 @@
 # Thinkin'in
 
-My very first game (created in 2007), also my first time using python (I haven't used it again).
+My very first game (created in 2007), also my first time using Python.
 
-It was developed using python2.4 and pygame.
-I had to port it to python3, but only a few changes were needed.
+It was originally written for Python 2.4 and pygame. This branch is a full
+rewrite of that code into a structured, documented Python package, keeping the
+original artwork, sounds and gameplay. The untouched original lives on the
+`master` branch, and the `legacy` tag marks the first version.
 
-## dependencies
+Thinkin'in is a set of ten 60-second math and memory mini-games, in Spanish
+and English:
 
-python 3
-[pygame-ce](https://pyga.me/) (maintained fork of pygame, ships prebuilt wheels for recent Python versions such as 3.14)
+| # | Game | Goal |
+|---|------|------|
+| 1 | Algebra | Solve arithmetic expressions |
+| 2 | Sign | Pick the operator that makes the equation true |
+| 3 | Count Money | Choose the group of coins worth more |
+| 4 | Count Coins | Add up the coins |
+| 5 | Logic | Complete the number pyramid |
+| 6 | Find the Pair | Click the only two matching cards |
+| 7 | Find the Odd One | Click the card without a twin |
+| 8 | Memorize Number | Type back a number shown for one second |
+| 9 | Memorize Cards | Match pairs after a 3-second look |
+| 10 | Simon | Repeat the color sequence |
 
-`play.sh` creates a local virtualenv in `.venv/` and installs `pygame-ce` automatically on first run. To do it manually:
+**Practice** lets you play any game and keeps a high score for each one.
+**Exam** picks five random games, each worth up to 2 points, and records the
+best student.
 
-```
-python3 -m venv .venv
-.venv/bin/pip install pygame-ce
-```
+## Running
 
-## how to run
+Requires Python 3.10+.
 
 ```sh
 ./play.sh
 ```
 
-## pygame M1 issue
+On first run this creates a `.venv/` and installs the game with its only
+dependency, [pygame-ce](https://pyga.me/) (a maintained fork of pygame with
+prebuilt wheels for current Python versions).
 
-https://github.com/pygame/pygame/issues/2346#issuecomment-790740199
+Or install it yourself:
 
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/thinkinin        # or: .venv/bin/python -m thinkinin
+```
+
+Numeric answers can be typed with the on-screen keypad, the number row or the
+numpad. Enter submits and Backspace clears. Escape leaves the current screen.
+
+Settings and scores are saved to `save.json` in your user data folder
+(`~/.local/share/thinkinin/` on Linux, `~/Library/Application Support/thinkinin/`
+on macOS, `%APPDATA%\thinkinin\` on Windows).
+
+## Project layout
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams of how everything
+is connected, and [docs/CHANGES.md](docs/CHANGES.md) for what the rewrite fixed
+and changed.
+
+```
+thinkinin/
+├── app.py            # bootstrap: pygame setup, intro → menu → credits
+├── config.py         # screen size, colors, fonts, sounds, rules
+├── i18n.py           # Spanish/English strings
+├── save.py           # settings, high scores and exam record (JSON)
+├── engine/           # small reusable layer over pygame
+│   ├── assets.py     #   cached image/font/sound loading
+│   ├── audio.py      #   sound effects, music and volume
+│   ├── display.py    #   the window
+│   ├── graphics.py   #   Sprite, Animation, Text
+│   ├── scene.py      #   Scene loop, shared Context, QuitGame
+│   ├── timer.py      #   millisecond timers
+│   └── ui.py         #   Button, Typewriter, Mascot
+├── scenes/           # menus and screens
+│   ├── splash.py     #   intro and credits
+│   ├── menu.py       #   main menu
+│   ├── practice.py   #   practice mode
+│   ├── exam.py       #   exam mode
+│   ├── options.py    #   options
+│   └── results.py    #   score count-up and name entry
+├── minigames/        # the ten games
+│   ├── base.py       #   MiniGame (countdown, clock, HUD, scoring), KeypadMiniGame
+│   ├── widgets.py    #   countdown, keypad, sign pad, cards
+│   └── ...           #   one module per game
+└── assets/           # original images, fonts and audio
+tests/                # rule tests and headless smoke tests
+```
+
+## Development
+
+```sh
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest          # runs headless (SDL dummy drivers)
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+```

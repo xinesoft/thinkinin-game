@@ -1,0 +1,295 @@
+# Architecture
+
+How the pieces of Thinkin'in fit together. Diagrams are written in
+[Mermaid](https://mermaid.js.org/), which GitHub renders in place.
+
+## 1. Packages and dependencies
+
+The code is split into three layers. Arrows point from a package to the one it
+uses. Dependencies only go downward: `engine/` knows nothing about the game,
+and the mini-games know nothing about the menus.
+
+```mermaid
+flowchart TD
+    app["app.py<br/><i>bootstrap</i>"]
+    scenes["scenes/<br/><i>menus and screens</i>"]
+    minigames["minigames/<br/><i>the ten games</i>"]
+    engine["engine/<br/><i>reusable pygame layer</i>"]
+    shared["config.py · i18n.py · save.py<br/><i>constants, strings, persistence</i>"]
+    assets[("assets/<br/>images · fonts · audio")]
+
+    app --> scenes
+    app --> engine
+    scenes --> minigames
+    scenes --> engine
+    minigames --> engine
+    app & scenes & minigames & engine --> shared
+    engine --> assets
+```
+
+| Package | What it contains |
+|---------|------------------|
+| `engine/` | Generic building blocks: cached asset loading, the window, audio and volume, `Sprite`/`Animation`/`Text`, timers, the `Scene` loop, and widgets (`Button`, `Typewriter`, `Mascot`). |
+| `minigames/` | `MiniGame` and `KeypadMiniGame` base classes, shared widgets (countdown, keypad, sign pad, cards), one module per game, and the `GAMES` list. |
+| `scenes/` | Intro and credits, main menu, practice, exam, options, and the results and name-entry screens. |
+| `config.py` | Screen size, colors, font and sound names, round length, exam rules. |
+| `i18n.py` | `Language` (Spanish = 0, English = 1) and every on-screen string in both languages. |
+| `save.py` | `SaveData`: settings, high scores and exam record, stored as JSON. |
+
+## 2. The shared context
+
+Every scene gets one `Context` object. It holds the services that live for the
+whole game, so scenes never use global variables (the original code used
+`from xs import *` everywhere).
+
+```mermaid
+classDiagram
+    class Context {
+        display: Display
+        audio: Audio
+        save: SaveData
+        cursor: Cursor
+        clock: Clock
+        language
+        tr(key) str
+        localized(path) str
+    }
+    class Display {
+        surface
+        set_fullscreen(enabled)
+        present()
+    }
+    class Audio {
+        volume
+        play(sound)
+        play_menu_theme()
+        load_random_game_music()
+    }
+    class SaveData {
+        settings: Settings
+        high_scores: dict
+        exam_record: ExamRecord
+        submit_score(game, score) bool
+        save()
+    }
+    class Settings {
+        fullscreen
+        language
+        volume
+    }
+    class ExamRecord {
+        score
+        name
+    }
+    Context *-- Display
+    Context *-- Audio
+    Context *-- SaveData
+    Context *-- Cursor
+    SaveData *-- Settings
+    SaveData *-- ExamRecord
+```
+
+- `ctx.tr("menu.exam")` returns the string in the current language.
+- `ctx.localized("menu/{lang}/logo.png")` picks the image folder for the
+  current language, because text drawn into images lives in `images/.../0/`
+  (Spanish) and `images/.../1/` (English).
+
+## 3. How a screen runs
+
+Each screen is a `Scene` with its own loop. `run()` blocks until the scene sets
+`done`. To open another screen, a scene just calls that scene's `run()`, and
+control comes back when it finishes. That keeps the flow of the game easy to
+follow in code: it reads top to bottom, like the original.
+
+```mermaid
+sequenceDiagram
+    participant S as Scene.run()
+    participant P as pygame
+    loop every frame (60 FPS) until done
+        S->>P: get events
+        alt window closed
+            S-->>S: raise QuitGame (caught in app.main)
+        else other events
+            S->>S: handle_event(event)
+        end
+        S->>S: update()
+        S->>S: fill background, draw(surface), draw cursor
+        S->>P: flip display
+        S->>P: clock.tick(60)
+    end
+```
+
+A subclass only overrides three hooks: `handle_event`, `update` and `draw`.
+
+## 4. Screen flow
+
+What the player can move between. Arrows show which scene opens which.
+
+```mermaid
+flowchart TD
+    start([python -m thinkinin]) --> intro[IntroScene<br/>logo + PRESENTS...]
+    intro --> menu[MenuScene]
+
+    menu -->|Practice| practice[PracticeScene<br/>10 game icons]
+    menu -->|Exam| exam[ExamScene<br/>lobby + best student]
+    menu -->|Options| options[OptionsScene]
+    menu -->|Quit / Esc| credits[Credits splash screens]
+    credits --> stop([exit])
+
+    practice -->|pick a game| round1[play_round → MiniGame]
+    round1 -->|time up| score1[ScoreScene<br/>count up + record badge]
+    round1 -->|Esc| practice
+    score1 --> practice
+
+    exam -->|Enter| between[BetweenTestsScene<br/>test n of 5]
+    between -->|Continue| round2[play_round → MiniGame]
+    between -->|Back| exam
+    round2 -->|time up, tests left| between
+    round2 -->|Esc| exam
+    round2 -->|5th test done| score2[ScoreScene<br/>exam total]
+    score2 -->|new record| name[NameEntryScene]
+    score2 -->|no record| exam
+    name --> exam
+```
+
+Closing the window from any screen raises `QuitGame`, which unwinds every open
+scene and exits cleanly.
+
+`play_round()` (in `minigames/__init__.py`) wraps every game: it fades out the
+menu theme, plays the round with random game music, then brings the menu theme
+back.
+
+## 5. Class hierarchy
+
+```mermaid
+classDiagram
+    direction LR
+    Scene <|-- SplashScene
+    SplashScene <|-- IntroScene
+    Scene <|-- MenuScene
+    Scene <|-- PracticeScene
+    Scene <|-- OptionsScene
+    Scene <|-- _ExamScreen
+    _ExamScreen <|-- ExamScene
+    _ExamScreen <|-- BetweenTestsScene
+    Scene <|-- _ResultsBase
+    _ResultsBase <|-- ScoreScene
+    _ResultsBase <|-- NameEntryScene
+
+    Scene <|-- MiniGame
+    MiniGame <|-- KeypadMiniGame
+    KeypadMiniGame <|-- Algebra
+    KeypadMiniGame <|-- Coins
+    KeypadMiniGame <|-- Logic
+    KeypadMiniGame <|-- MemorizeNumber
+    MiniGame <|-- Signs
+    MiniGame <|-- Money
+    MiniGame <|-- FindPair
+    MiniGame <|-- OddOneOut
+    MiniGame <|-- MemoryCards
+    MiniGame <|-- Simon
+```
+
+## 6. Inside a mini-game
+
+`MiniGame` handles everything the ten games have in common, so each game file
+only contains its own rules.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Countdown: game created, music loaded
+    Countdown --> Playing: 3, 2, 1 → start sound, music, on_start()
+    Playing --> Playing: on_event / on_update / reward()
+    Playing --> TimeUp: clock reaches 0
+    Playing --> Abandoned: Escape
+    TimeUp --> [*]: RoundResult(score, completed=True)
+    Abandoned --> [*]: RoundResult(score, completed=False)
+```
+
+What the base class provides:
+
+- **Countdown**: the 3-2-1 overlay. Input is ignored and the cursor is hidden
+  until it ends.
+- **Clock**: 60 seconds, one tick per second. A game can pause it by
+  overriding `clock_running()`. Memorize Cards pauses it while the cards are
+  face up, and Simon while it plays the sequence.
+- **HUD**: the score and time labels. Each game declares where they go with a
+  `HudLayout`, because the blackboard layout differs between games.
+- **Scoring**: `reward(correct)` adds a point, or removes one but never goes
+  below zero.
+- **Exam points**: `exam_points(score)` = `min(score, exam_target) / exam_target × 2`.
+  Five tests give a maximum of 10.
+
+What a game provides:
+
+| Attribute or hook | Purpose |
+|-------------------|---------|
+| `key` | Identifier for translations (`game.<key>.title`) and saved high scores |
+| `exam_target` | Score that earns the full 2 exam points |
+| `hud_layout`, `background` | Where the HUD goes and which blackboard to draw |
+| `on_start()` | Set up the first question once the countdown ends |
+| `on_event(event)` | Handle clicks and keys |
+| `on_update()` | Per-frame logic, such as judging an answer after a short delay |
+| `draw_game(surface)` | Draw the game on top of the blackboard |
+
+### Keypad games
+
+`KeypadMiniGame` adds the on-screen keypad and an `AnswerInput`. A game only
+says what the right answer is (`expected_answer()`) and how to make the next
+question (`new_question()`). The base class turns clicks, number keys, Enter
+and Backspace into input, and scores the answer when it's submitted.
+
+```mermaid
+flowchart LR
+    click[click on keypad] --> key
+    keyboard[0-9 / numpad / Enter / Backspace] --> key
+    key[NumericKeypad.key_for_event] --> input[AnswerInput.press]
+    input -->|digit or clear| input
+    input -->|Enter| check{answer ==<br/>expected_answer?}
+    check -->|yes| plus[score + 1]
+    check -->|no| minus[score − 1, min 0]
+    plus & minus --> next[new_question]
+```
+
+## 7. Saving
+
+```mermaid
+flowchart LR
+    load[app start:<br/>SaveData.load] --> mem[(SaveData<br/>in memory)]
+    mem --> file[(save.json)]
+    practice[practice round ends] -->|submit_score| mem
+    exam[exam ends] -->|set_exam_record| mem
+    options[Options → Apply] -->|settings, reset_scores| mem
+```
+
+- The save file lives in the user's data folder
+  (`~/.local/share/thinkinin/save.json` on Linux), not in the repository.
+- It's written every time something changes.
+- A missing or corrupt file falls back to defaults, so the game always starts.
+- High scores are keyed by game (`"algebra"`, `"simon"`, ...), not by position
+  in a list.
+
+## 8. Assets
+
+`engine/assets.py` loads files from `thinkinin/assets/` and caches them, so the
+same image is never read from disk twice. Images are converted for fast drawing
+when loaded. The folder and file names are kept from the original game:
+
+| Folder | Contents |
+|--------|----------|
+| `images/menu/`, `practicas/`, `examen/`, `opciones/`, `resultado/` | Screen artwork. The `0/` and `1/` subfolders hold the Spanish and English versions of images with text. |
+| `images/panel/` | Keypad keys (`0.png`–`11.png`) and sign buttons (`00.png`–`03.png`) |
+| `images/cartas/` | Three card decks (`0/`, `1/`, `2/`) of 20 faces, plus the card back |
+| `images/monedas/`, `simon/`, `caracol/`, `comienzo/` | Coins, Simon pads, the snail mascot animations, and the countdown digits |
+| `fonts/` | `tiza.ttf` (chalk) and `fuente.ttf` (UI) |
+| `audio/` | Menu theme, three game themes, click and hover sounds, and the Simon tones |
+
+## 9. Tests
+
+- `tests/test_rules.py`: pure logic, such as operator precedence, generated
+  questions, answer input, exam points and saving.
+- `tests/test_smoke.py`: creates every scene and mini-game in both languages,
+  clicks and types at random for 200 frames, and checks that closing the window
+  quits.
+
+The tests run without a window, using SDL's dummy video and audio drivers.
