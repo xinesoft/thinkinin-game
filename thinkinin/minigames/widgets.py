@@ -8,6 +8,7 @@ from collections.abc import Sequence
 import pygame
 
 from .. import config
+from ..engine import assets
 from ..engine.graphics import Point, Sprite
 from ..engine.scene import Context
 from ..engine.timer import Timer
@@ -23,9 +24,12 @@ class Countdown:
 
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
-        self.overlay = Sprite("countdown/overlay.png", topleft=(0, 0))
+        overlay = pygame.transform.smoothscale(
+            assets.image("countdown/overlay.png"), config.SCREEN_SIZE
+        )
+        self.overlay = Sprite(overlay, topleft=(0, 0))
         self.digits = {
-            n: Sprite(f"countdown/{n}.png", center=config.SCREEN_CENTER)
+            n: Sprite(f"countdown/{n}.png", center=config.SCREEN_CENTER, scale=1.5)
             for n in range(1, self.SECONDS + 1)
         }
         self.remaining = self.SECONDS
@@ -65,11 +69,15 @@ _KEY_BINDINGS: dict[int, str] = {
 
 
 class NumericKeypad:
-    """On-screen 0-9 keypad with clear and enter keys, also driven by the keyboard."""
+    """On-screen 0-9 keypad with clear and enter keys, also driven by the keyboard.
+
+    Sits below the top board, with keys enlarged for fingers.
+    """
 
     COLUMNS = 3
-    ORIGIN = (config.SCREEN_WIDTH // 2 - 96, 278)
-    STEP = (69, 48)
+    SCALE = 1.5
+    STEP = (116, 86)
+    FIRST_ROW_CENTER_Y = config.TOP_BOARD_SIZE[1] + 75
 
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
@@ -77,8 +85,11 @@ class NumericKeypad:
         self.buttons: dict[str, Sprite] = {}
         for index, key in enumerate(KEYPAD_KEYS):
             row, column = divmod(index, self.COLUMNS)
-            topleft = (self.ORIGIN[0] + column * self.STEP[0], self.ORIGIN[1] + row * self.STEP[1])
-            self.buttons[key] = Sprite(f"keypad/{key}.png", topleft=topleft)
+            center = (
+                config.CENTER_X + (column - 1) * self.STEP[0],
+                self.FIRST_ROW_CENTER_Y + row * self.STEP[1],
+            )
+            self.buttons[key] = Sprite(f"keypad/{key}.png", center=center, scale=self.SCALE)
         self.hovered: str | None = None
 
     def key_for_event(self, event: pygame.event.Event) -> str | None:
@@ -93,7 +104,9 @@ class NumericKeypad:
         if not self.active:
             return
         mouse = pygame.mouse.get_pos()
-        hovered = next((k for k, b in self.buttons.items() if b.contains(mouse)), None)
+        hovered = None
+        if not self.ctx.using_touch:
+            hovered = next((k for k, b in self.buttons.items() if b.contains(mouse)), None)
         if hovered and hovered != self.hovered:
             self.ctx.audio.play(config.SOUND_HOVER)
         self.hovered = hovered
@@ -143,18 +156,23 @@ class AnswerInput:
 
 
 class SignPad:
-    """Four buttons for +, -, x and :."""
+    """Four buttons for +, -, x and :, in a 2x2 grid."""
 
     IMAGES = ("plus", "minus", "multiply", "divide")
-    ORIGIN = (config.SCREEN_WIDTH // 2 - 160, 325)
-    STEP = 80
+    SCALE = 1.7
+    STEP = (140, 105)
+    FIRST_ROW_CENTER_Y = 560
 
     def __init__(self) -> None:
         self.active = False
-        self.buttons = [
-            Sprite(f"signs/{name}.png", topleft=(self.ORIGIN[0] + i * self.STEP, self.ORIGIN[1]))
-            for i, name in enumerate(self.IMAGES)
-        ]
+        self.buttons = []
+        for index, name in enumerate(self.IMAGES):
+            row, column = divmod(index, 2)
+            center = (
+                config.CENTER_X + (column - 0.5) * self.STEP[0],
+                self.FIRST_ROW_CENTER_Y + row * self.STEP[1],
+            )
+            self.buttons.append(Sprite(f"signs/{name}.png", center=center, scale=self.SCALE))
 
     def sign_at(self, pos: tuple[int, int]) -> int | None:
         return next((i for i, b in enumerate(self.buttons) if b.contains(pos)), None)
@@ -170,7 +188,8 @@ class SignPad:
 
 CARD_FACES = 20
 CARD_DECKS = 3
-CARD_STEP = (50, 66)
+CARD_SCALE = 1.5  # 48x64 cards become 72x96
+CARD_STEP = (88, 110)
 CARD_BACK = "cards/back.png"
 
 
@@ -186,13 +205,15 @@ class Card:
     """A card on the table; lifts slightly while hovered."""
 
     def __init__(self, image: str, card_id: int) -> None:
-        self.sprite = Sprite(image)
+        self.sprite = Sprite(image, scale=CARD_SCALE)
         self.id = card_id
         self.hovered = False
 
     def update_hover(self, ctx: Context, enabled: bool = True, sound: bool = True) -> None:
         was_hovered = self.hovered
-        self.hovered = enabled and self.sprite.contains(pygame.mouse.get_pos())
+        self.hovered = (
+            enabled and not ctx.using_touch and self.sprite.contains(pygame.mouse.get_pos())
+        )
         if sound and self.hovered and not was_hovered:
             ctx.audio.play(config.SOUND_HOVER)
         self.sprite.nudge_y(-HOVER_LIFT if self.hovered else 0)
@@ -204,8 +225,13 @@ class Card:
         self.sprite.draw(surface)
 
 
-def layout_grid(sprites: Sequence[Sprite], columns: int, origin: Point) -> None:
-    """Arrange sprites row by row, ``columns`` per row, starting at ``origin``."""
+def layout_grid(sprites: Sequence[Sprite], columns: int, center: Point) -> None:
+    """Arrange sprites row by row, ``columns`` per row, as a grid centered on ``center``."""
+    rows = -(-len(sprites) // columns)
     for index, sprite in enumerate(sprites):
         row, column = divmod(index, columns)
-        sprite.move_home((origin[0] + column * CARD_STEP[0], origin[1] + row * CARD_STEP[1]))
+        sprite.rect.center = (
+            round(center[0] + (column - (columns - 1) / 2) * CARD_STEP[0]),
+            round(center[1] + (row - (rows - 1) / 2) * CARD_STEP[1]),
+        )
+        sprite.home = sprite.rect.topleft

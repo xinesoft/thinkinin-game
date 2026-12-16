@@ -7,6 +7,11 @@ rewrite of that code into a structured, documented Python package, keeping the
 original artwork, sounds and gameplay. The untouched original lives on the
 `master` branch, and the `legacy` tag marks the first version.
 
+> **This is the `mobile` branch:** every screen is redesigned for a phone held
+> upright (480×960, sized for an iPhone 17). See
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#11-portrait-layout-mobile-branch).
+> The landscape version is on the `web` branch.
+
 Thinkin'in is a set of ten 60-second math and memory mini-games, in Spanish
 and English:
 

@@ -9,15 +9,23 @@ from ..engine.graphics import Sprite, Text
 from ..engine.scene import Context, Scene
 from ..engine.timer import Timer
 
-LOGO_CENTER = (config.SCREEN_WIDTH // 2, round(config.SCREEN_HEIGHT / 2.5))
+LOGO_CENTER = (config.CENTER_X, 400)
+CAPTION_CENTER = (config.CENTER_X, 580)
 
 
 class SplashScene(Scene):
     """Shows an image for a fixed time."""
 
-    def __init__(self, ctx: Context, image: str, center: tuple[int, int], duration_ms: int) -> None:
+    def __init__(
+        self,
+        ctx: Context,
+        image: str,
+        center: tuple[int, int],
+        duration_ms: int,
+        scale: float = 1.0,
+    ) -> None:
         super().__init__(ctx)
-        self.image = Sprite(image, center=center)
+        self.image = Sprite(image, center=center, scale=scale)
         self.timer = Timer(duration_ms)
 
     async def run(self) -> None:
@@ -45,10 +53,11 @@ class IntroScene(SplashScene):
     def draw(self, surface: pygame.Surface) -> None:
         super().draw(surface)
         if self.timer.elapsed_ms >= self.CAPTION_DELAY_MS:
-            self.caption.draw(surface, self.ctx.tr("intro.presents"), (350, 350))
+            self.caption.draw(surface, self.ctx.tr("intro.presents"), CAPTION_CENTER, centered=True)
 
 
 async def play_credits(ctx: Context) -> None:
     """The closing credits, then the studio logo."""
-    await SplashScene(ctx, "splash/credits.png", config.SCREEN_CENTER, 7000).run()
+    # The credits board is landscape; shrink it to the screen width.
+    await SplashScene(ctx, "splash/credits.png", config.SCREEN_CENTER, 7000, scale=0.78).run()
     await SplashScene(ctx, "splash/studio_logo.png", LOGO_CENTER, 3000).run()

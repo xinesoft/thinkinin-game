@@ -7,9 +7,9 @@ from typing import ClassVar
 import pygame
 
 from .. import config
-from ..engine.graphics import Sprite
+from ..engine.graphics import Sprite, Text
 from ..engine.scene import Context
-from .base import HudField, HudLayout, KeypadMiniGame
+from .base import KeypadMiniGame
 from .money import coin_grid
 
 
@@ -18,22 +18,18 @@ class Coins(KeypadMiniGame):
     exam_target = 15
     answer_max_length = 3
     answer_placeholder = "?"
-    background = config.BOARD_TOP
-    background_center = config.BOARD_TOP_CENTER
-    hud_layout = HudLayout(
-        score=HudField("hud.score", (100, 25), (170, 85)),
-        time=HudField("hud.time", (450, 25), (495, 85)),
-    )
-    RESULT_FIELD = HudField("hud.result", (270, 25), (335, 85))
 
     ROWS = 2
-    ORIGIN = (140, 118)
+    TRAY_CENTER = (config.CENTER_X, 300)
+    COIN_INSET = (18, 8)  # from the tray's top-left corner
+    ANSWER_CENTER = (config.CENTER_X, 425)
     # Coins per row change when the score reaches exactly these values.
     COLUMNS_AT_SCORE: ClassVar[dict[int, int]] = {3: 2, 5: 3, 8: 4, 11: 5, 14: 6}
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.frame = Sprite("coins/tray_wide.png", center=(config.SCREEN_WIDTH // 2, 180))
+        self.frame = Sprite("coins/tray_wide.png", center=self.TRAY_CENTER)
+        self.chalk = Text(config.CHALK_FONT, 56, config.WHITE)
         self.columns = 1
         self.new_question()
 
@@ -43,7 +39,9 @@ class Coins(KeypadMiniGame):
             self.columns = 1
         else:
             self.columns = self.COLUMNS_AT_SCORE.get(self.score, self.columns)
-        self.coins, self.total = coin_grid(self.ROWS, self.columns, self.ORIGIN)
+        left, top = self.frame.rect.topleft
+        origin = (left + self.COIN_INSET[0], top + self.COIN_INSET[1])
+        self.coins, self.total = coin_grid(self.ROWS, self.columns, origin)
 
     def expected_answer(self) -> str:
         return str(self.total)
@@ -53,7 +51,4 @@ class Coins(KeypadMiniGame):
         if self.started:
             for coin in self.coins:
                 coin.draw(surface)
-
-    def draw_hud(self, surface: pygame.Surface) -> None:
-        super().draw_hud(surface)
-        self.draw_hud_field(surface, self.RESULT_FIELD, self.answer.display)
+            self.chalk.draw(surface, self.answer.display, self.ANSWER_CENTER, centered=True)

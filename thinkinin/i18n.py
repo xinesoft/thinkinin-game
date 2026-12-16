@@ -30,6 +30,7 @@ _STRINGS: dict[str, tuple[str, str]] = {
     # Intro
     "intro.presents": ("PRESENTA...", "PRESENTS..."),
     # Main menu hints
+    "menu.welcome": ("¡Hola! ¿Qué quieres hacer hoy?", "Hi! What would you like to do today?"),
     "menu.practice": ("Aumente su puntuación practicando.", "Increase your score by practicing."),
     "menu.exam": ("Examen con 5 pruebas al azar.", "Exam with 5 random tests."),
     "menu.options": ("Configure las opciones del juego.", "Set the game options."),
@@ -37,6 +38,7 @@ _STRINGS: dict[str, tuple[str, str]] = {
     # Practice
     "practice.best_score": ("Puntuación Máxima : ", "Best Score : "),
     "practice.back": ("Vuelve al menu principal.", "Return to the main menu."),
+    "practice.best_short": ("Récord", "Best"),
     # Exam
     "exam.intro": (
         "Demuestra los conocimientos que has adquirido.",
@@ -47,6 +49,9 @@ _STRINGS: dict[str, tuple[str, str]] = {
         "Best Student :                           Score : ",
     ),
     "exam.test_number": ("Prueba Nº {number} : ", "  Test No {number} : "),
+    "exam.test_of": ("Prueba {number} de {total}", "Test {number} of {total}"),
+    "exam.best_student": ("Mejor alumno", "Best student"),
+    "exam.score": ("Puntuación", "Score"),
     # Mini-game HUD
     "hud.score": ("Puntuacion:", "  ScorE:"),
     "hud.time": ("TiEmpo:", " TimE:"),

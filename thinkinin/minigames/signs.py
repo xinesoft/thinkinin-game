@@ -12,7 +12,7 @@ from ..engine.scene import Context
 from ..engine.timer import Timer
 from ..engine.ui import is_left_click
 from .algebra import OPERATIONS
-from .base import MiniGame, board_hud
+from .base import MiniGame
 from .widgets import SignPad
 
 # Same order as the sign pad buttons.
@@ -23,10 +23,9 @@ DISPLAYED_SIGNS = ("+", "-", "*", "/")
 class Signs(MiniGame):
     key = "signs"
     exam_target = 25
-    hud_layout = board_hud(40, 100)
 
     JUDGE_DELAY_MS = 300
-    EXPRESSION_Y = 210
+    EXPRESSION_Y = 340
     TOKEN_X = (-100, -50, 0, 50, 105)
 
     def __init__(self, ctx: Context) -> None:

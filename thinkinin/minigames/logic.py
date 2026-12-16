@@ -9,7 +9,7 @@ import pygame
 from .. import config
 from ..engine.graphics import Sprite, Text
 from ..engine.scene import Context
-from .base import HudField, HudLayout, KeypadMiniGame
+from .base import KeypadMiniGame
 
 
 class Logic(KeypadMiniGame):
@@ -17,19 +17,15 @@ class Logic(KeypadMiniGame):
     exam_target = 20
     answer_max_length = 2
     answer_placeholder = "?"
-    background = config.BOARD_TOP
-    background_center = config.BOARD_TOP_CENTER
-    hud_layout = HudLayout(
-        score=HudField("hud.score", (70, 25), (140, 85)),
-        time=HudField("hud.time", (480, 25), (525, 85)),
-    )
 
-    TOP_ROW_POSITIONS = ((250, 83), (320, 83), (390, 83))
-    ANSWER_POSITION = (320, 205)
+    PYRAMID_CENTER = (config.CENTER_X, 330)
+    # Number positions relative to the pyramid's center.
+    TOP_ROW_OFFSETS = ((-70, -59), (0, -59), (70, -59))
+    ANSWER_OFFSET = (0, 63)
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.pyramid = Sprite("logic/pyramid.png", center=config.BOARD_TOP_CENTER)
+        self.pyramid = Sprite("logic/pyramid.png", center=self.PYRAMID_CENTER)
         self.chalk = Text(config.CHALK_FONT, 40, config.WHITE)
         self.top_row: list[int] = []
         self.new_question()
@@ -46,6 +42,8 @@ class Logic(KeypadMiniGame):
         self.pyramid.draw(surface)
         if not self.started:
             return
-        for number, position in zip(self.top_row, self.TOP_ROW_POSITIONS, strict=True):
-            self.chalk.draw(surface, number, position, centered=True)
-        self.chalk.draw(surface, self.answer.display, self.ANSWER_POSITION, centered=True)
+        cx, cy = self.PYRAMID_CENTER
+        for number, (dx, dy) in zip(self.top_row, self.TOP_ROW_OFFSETS, strict=True):
+            self.chalk.draw(surface, number, (cx + dx, cy + dy), centered=True)
+        dx, dy = self.ANSWER_OFFSET
+        self.chalk.draw(surface, self.answer.display, (cx + dx, cy + dy), centered=True)

@@ -55,53 +55,75 @@ def make_icon(size: int) -> pygame.Surface:
     return icon
 
 
-def render_menu_screen() -> pygame.Surface:
-    """Draw the real main menu, with the snail explaining the Practice button."""
+def _context():
     from thinkinin.engine.audio import Audio
     from thinkinin.engine.display import Display
     from thinkinin.engine.scene import Context, Cursor
     from thinkinin.i18n import Language
     from thinkinin.save import SaveData, Settings
-    from thinkinin.scenes.menu import MenuScene
 
     save = SaveData.load(Path(tempfile.mkdtemp()) / "save.json")
     save.settings = Settings(language=Language.ENGLISH)
     ctx = Context(Display(False), Audio(0), save, Cursor())
     ctx.using_touch = True  # no mouse pointer in the picture
-    menu = MenuScene(ctx)
-    button = menu.entries[0][0]
-    pygame.mouse.set_pos(button.normal.rect.center)
+    return ctx
+
+
+def _render(ctx, scene, frames: int) -> pygame.Surface:
     surface = ctx.display.surface
-    for _ in range(60):  # the hint types one letter per drawn frame
-        menu.update()
+    for _ in range(frames):
+        scene.update()
         surface.fill(config.BACKGROUND_COLOR)
-        menu.draw(surface)
+        scene.draw(surface)
     return surface.copy()
+
+
+def render_screens() -> list[pygame.Surface]:
+    """The real main menu and an Algebra round in progress."""
+    from thinkinin import web
+    from thinkinin.minigames.algebra import Algebra
+    from thinkinin.scenes.menu import MenuScene
+
+    ctx = _context()
+    web.IS_WEB = True  # show the menu as the browser version does (no "exit")
+    try:
+        menu_scene = MenuScene(ctx)
+    finally:
+        web.IS_WEB = False
+    menu = _render(ctx, menu_scene, 60)  # the snail's greeting types one letter a frame
+    game = Algebra(ctx)
+    game.started = True
+    game.countdown.remaining = 0
+    game.on_start()
+    game.score, game.seconds_left = 7, 42
+    game.terms, game.result = [6, "x", 3], 18
+    game.answer.value = "18"
+    return [menu, _render(ctx, game, 2)]
 
 
 def make_preview() -> pygame.Surface:
     preview = pygame.Surface((1200, 630))
     preview.fill(PAGE_GRAY)
-    screen = pygame.transform.smoothscale(render_menu_screen(), (760, 570))
-    preview.blit(screen, (410, 30))
+    for index, screen in enumerate(render_screens()):
+        screen = pygame.transform.smoothscale(screen, (280, 560))
+        preview.blit(screen, (610 + index * 300, 35))
 
-    chalk = assets.font(config.CHALK_FONT, 44)
-    small = assets.font(config.CHALK_FONT, 30)
-    panel = pygame.Rect(30, 120, 370, 390)
+    chalk = assets.font(config.CHALK_FONT, 48)
+    small = assets.font(config.CHALK_FONT, 34)
+    panel = pygame.Rect(40, 115, 520, 400)
     pygame.draw.rect(preview, FRAME_GOLD, panel, border_radius=18)
     board = panel.inflate(-24, -24)
-    title = assets.image("menu/title.png")
-    logo = pygame.transform.smoothscale_by(title, (board.width - 30) / title.get_width())
     pygame.draw.rect(preview, BOARD_GREEN, board, border_radius=10)
-    preview.blit(logo, logo.get_rect(midtop=(board.centerx, board.top + 20)))
-    y = board.top + 175
-    for line, font in (("10 math & memory", chalk), ("mini-games", chalk), ("", small)):
-        if line:
-            text = font.render(line, True, config.WHITE)
-            preview.blit(text, text.get_rect(midtop=(board.centerx, y)))
-        y += 50
-    play = small.render("Play in your browser", True, config.CHALK_YELLOW)
-    preview.blit(play, play.get_rect(midtop=(board.centerx, y)))
+    title = assets.image("menu/title.png")
+    logo = pygame.transform.smoothscale_by(title, 1.2)
+    preview.blit(logo, logo.get_rect(midtop=(board.centerx, board.top + 18)))
+    y = board.top + 185
+    for line in ("10 math & memory", "mini-games"):
+        text = chalk.render(line, True, config.WHITE)
+        preview.blit(text, text.get_rect(midtop=(board.centerx, y)))
+        y += 56
+    play = small.render("Play on your phone", True, config.CHALK_YELLOW)
+    preview.blit(play, play.get_rect(midtop=(board.centerx, y + 24)))
     return preview
 
 
@@ -113,7 +135,7 @@ def write_manifest(out: Path) -> None:
         "start_url": ".",
         "scope": ".",
         "display": "fullscreen",
-        "orientation": "landscape",
+        "orientation": "portrait",
         "background_color": "#c8c8c8",
         "theme_color": "#1f5c2a",
         "icons": [

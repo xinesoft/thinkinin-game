@@ -21,9 +21,9 @@ class OddOneOut(MiniGame):
     exam_target = 20
 
     HARD_ABOVE_SCORE = 6
-    # (cards, columns, top-left of the grid)
-    EASY_LAYOUT = (9, 3, (245, 156))
-    HARD_LAYOUT = (15, 5, (195, 156))
+    # (cards, columns, center of the grid)
+    EASY_LAYOUT = (9, 3, (config.CENTER_X, 520))
+    HARD_LAYOUT = (15, 3, (config.CENTER_X, 560))
     JUDGE_DELAY_MS = 300
 
     def __init__(self, ctx: Context) -> None:
@@ -35,14 +35,14 @@ class OddOneOut(MiniGame):
 
     def new_question(self) -> None:
         hard = self.score > self.HARD_ABOVE_SCORE
-        count, columns, origin = self.HARD_LAYOUT if hard else self.EASY_LAYOUT
+        count, columns, center = self.HARD_LAYOUT if hard else self.EASY_LAYOUT
         deck = random_deck()
         odd_face, *paired_faces = random.sample(range(CARD_FACES), count // 2 + 1)
         self.cards = [Card(card_image(deck, odd_face), ODD_ID)]
         for card_id, face in enumerate(paired_faces, start=ODD_ID + 1):
             self.cards += [Card(card_image(deck, face), card_id) for _ in range(2)]
         random.shuffle(self.cards)
-        layout_grid([card.sprite for card in self.cards], columns, origin)
+        layout_grid([card.sprite for card in self.cards], columns, center)
         self.picked_id = None
         self.judge_timer = None
 

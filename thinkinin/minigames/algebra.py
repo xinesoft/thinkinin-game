@@ -11,7 +11,7 @@ import pygame
 from .. import config
 from ..engine.graphics import Text
 from ..engine.scene import Context
-from .base import KeypadMiniGame, board_hud
+from .base import KeypadMiniGame
 
 OPERATIONS: dict[str, Callable[[int, int], int]] = {
     "+": operator.add,
@@ -47,13 +47,9 @@ def two_operations() -> tuple[list[object], int]:
 class Algebra(KeypadMiniGame):
     key = "algebra"
     exam_target = 25
-    hud_layout = board_hud(25, 85)
-    background = config.BOARD_TOP
-    background_center = config.BOARD_TOP_CENTER
-    keypad_above_board = False
 
     TWO_OPERATIONS_FROM_SCORE = 5
-    EXPRESSION_Y = 175
+    EXPRESSION_Y = 330
     # Horizontal offsets from the screen center for each token, then "=" and the answer.
     ONE_OPERATION_X = (-100, -50, 0, 50, 105)
     TWO_OPERATIONS_X = (-165, -115, -65, -15, 35, 75, 140)

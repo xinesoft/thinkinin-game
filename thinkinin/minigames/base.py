@@ -8,31 +8,30 @@ from typing import ClassVar
 import pygame
 
 from .. import config
-from ..engine.graphics import Point, Sprite, Text
+from ..engine.graphics import Text
 from ..engine.scene import Context, Scene
 from ..engine.timer import Timer
+from ..engine.ui import board_background, is_left_click
 from .widgets import AnswerInput, Countdown, NumericKeypad
 
 
 @dataclass(frozen=True)
 class HudField:
+    """A label with a value under it, centered on ``x``."""
+
     label_key: str
-    label_pos: Point
-    value_pos: Point
+    x: int
 
 
-@dataclass(frozen=True)
-class HudLayout:
-    score: HudField
-    time: HudField
-
-
-def board_hud(label_y: int, value_y: int) -> HudLayout:
-    """The most common HUD: score on the left, time on the right."""
-    return HudLayout(
-        score=HudField("hud.score", (140, label_y), (210, value_y)),
-        time=HudField("hud.time", (410, label_y), (455, value_y)),
-    )
+HUD_LABEL_Y = 105
+HUD_VALUE_Y = 155
+SCORE_FIELD = HudField("hud.score", 150)
+TIME_FIELD = HudField("hud.time", 360)
+# Top-left corner "X" that leaves the round (phones have no Escape key).
+QUIT_CENTER = (58, 58)
+QUIT_HIT_SIZE = 64
+# Where the game itself is drawn, below the HUD.
+PLAY_TOP = 200
 
 
 @dataclass(frozen=True)
@@ -54,9 +53,7 @@ class MiniGame(Scene):
     """Identifier used for translations and saved high scores."""
     exam_target: ClassVar[int]
     """Score that earns the full exam points for this test."""
-    hud_layout: ClassVar[HudLayout] = board_hud(35, 95)
-    background: ClassVar[str] = config.BOARD_FULL
-    background_center: ClassVar[Point] = config.SCREEN_CENTER
+    board_size: ClassVar[tuple[int, int]] = config.FULL_BOARD_SIZE
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
@@ -66,9 +63,12 @@ class MiniGame(Scene):
         self.completed = False
         self.countdown = Countdown(ctx)
         self.second_timer = Timer(1000)
-        self.board = Sprite(self.background, center=self.background_center)
+        self.board = board_background(self.board_size)
         self.label_text = Text(config.CHALK_FONT, 30, config.WHITE)
         self.value_text = Text(config.UI_FONT, 40, config.RED)
+        self.quit_text = Text(config.CHALK_FONT, 56, config.WHITE)
+        self.quit_rect = pygame.Rect((0, 0), (QUIT_HIT_SIZE, QUIT_HIT_SIZE))
+        self.quit_rect.center = QUIT_CENTER
         ctx.audio.load_random_game_music()
 
     @classmethod
@@ -95,7 +95,8 @@ class MiniGame(Scene):
     def handle_event(self, event: pygame.event.Event) -> None:
         if not self.started:
             return
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        escape = event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+        if escape or (is_left_click(event) and self.quit_rect.collidepoint(event.pos)):
             self.done = True
         else:
             self.on_event(event)
@@ -123,13 +124,14 @@ class MiniGame(Scene):
         self.countdown.draw(surface)
 
     def draw_hud(self, surface: pygame.Surface) -> None:
-        layout = self.hud_layout
-        for field, value in ((layout.score, self.score), (layout.time, self.seconds_left)):
+        for field, value in ((SCORE_FIELD, self.score), (TIME_FIELD, self.seconds_left)):
             self.draw_hud_field(surface, field, value)
+        self.quit_text.draw(surface, "x", QUIT_CENTER, centered=True)
 
     def draw_hud_field(self, surface: pygame.Surface, field: HudField, value: object) -> None:
-        self.label_text.draw(surface, self.ctx.tr(field.label_key), field.label_pos)
-        self.value_text.draw(surface, value, field.value_pos, centered=True)
+        label = self.ctx.tr(field.label_key).strip()
+        self.label_text.draw(surface, label, (field.x, HUD_LABEL_Y), centered=True)
+        self.value_text.draw(surface, value, (field.x, HUD_VALUE_Y), centered=True)
 
     # --- Mini-game hooks --------------------------------------------------
 
@@ -155,7 +157,7 @@ class KeypadMiniGame(MiniGame):
 
     answer_max_length: ClassVar[int] = 4
     answer_placeholder: ClassVar[str] = "_"
-    keypad_above_board: ClassVar[bool] = True
+    board_size = config.TOP_BOARD_SIZE
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
@@ -178,11 +180,8 @@ class KeypadMiniGame(MiniGame):
         self.keypad.update()
 
     def draw(self, surface: pygame.Surface) -> None:
-        if not self.keypad_above_board:
-            self.keypad.draw(surface)
         self.board.draw(surface)
-        if self.keypad_above_board:
-            self.keypad.draw(surface)
+        self.keypad.draw(surface)
         self.draw_game(surface)
         self.draw_hud(surface)
         self.countdown.draw(surface)

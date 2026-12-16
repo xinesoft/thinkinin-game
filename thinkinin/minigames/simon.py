@@ -12,7 +12,7 @@ from ..engine.graphics import Sprite
 from ..engine.scene import Context
 from ..engine.timer import Timer
 from ..engine.ui import is_left_click
-from .base import MiniGame, board_hud
+from .base import MiniGame
 
 
 class Phase(Enum):
@@ -25,13 +25,15 @@ class Phase(Enum):
 class Simon(MiniGame):
     key = "simon"
     exam_target = 15
-    hud_layout = board_hud(40, 100)
 
+    SCALE = 1.4
+    BOARD_CENTER = (config.CENTER_X, 520)
+    # Each pad's top-left corner relative to the board's center, before scaling.
     PADS = (
-        ("simon/red.png", (187, 108)),
-        ("simon/green.png", (322, 108)),
-        ("simon/blue.png", (187, 242)),
-        ("simon/yellow.png", (322, 242)),
+        ("simon/red.png", (-133, -132)),
+        ("simon/green.png", (2, -132)),
+        ("simon/blue.png", (-133, 2)),
+        ("simon/yellow.png", (2, 2)),
     )
     START_LENGTH = 3
     START_DELAY_MS = 1000
@@ -41,8 +43,12 @@ class Simon(MiniGame):
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.base = Sprite("simon/board.png", center=config.SCREEN_CENTER)
-        self.pads = [Sprite(image, topleft=pos) for image, pos in self.PADS]
+        self.base = Sprite("simon/board.png", center=self.BOARD_CENTER, scale=self.SCALE)
+        cx, cy = self.BOARD_CENTER
+        self.pads = [
+            Sprite(image, topleft=(cx + dx * self.SCALE, cy + dy * self.SCALE), scale=self.SCALE)
+            for image, (dx, dy) in self.PADS
+        ]
         self.sequence = [random.randrange(len(self.PADS)) for _ in range(self.START_LENGTH)]
         self.length = self.START_LENGTH
         self.inputs: list[int] = []

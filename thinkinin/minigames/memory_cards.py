@@ -13,7 +13,15 @@ from ..engine.scene import Context
 from ..engine.timer import Timer
 from ..engine.ui import is_left_click
 from .base import MiniGame
-from .widgets import CARD_BACK, CARD_FACES, Card, card_image, layout_grid, random_deck
+from .widgets import (
+    CARD_BACK,
+    CARD_FACES,
+    CARD_SCALE,
+    Card,
+    card_image,
+    layout_grid,
+    random_deck,
+)
 
 
 class MemoryCards(MiniGame):
@@ -21,16 +29,16 @@ class MemoryCards(MiniGame):
     exam_target = 10
 
     PAIRS = 6
-    COLUMNS = 4
-    ORIGIN = (220, 181)
+    COLUMNS = 3
+    GRID_CENTER = (config.CENTER_X, 570)
     PREVIEW_SECONDS = 3
     MISMATCH_MS = 500
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.back = assets.image(CARD_BACK)
+        self.back = pygame.transform.smoothscale_by(assets.image(CARD_BACK), CARD_SCALE)
         self.preview_digits = {
-            n: Sprite(f"cards/preview_{n}.png", center=(config.SCREEN_WIDTH // 2, 120))
+            n: Sprite(f"cards/preview_{n}.png", center=(config.CENTER_X, 270))
             for n in range(1, self.PREVIEW_SECONDS + 1)
         }
         self.preview_timer = Timer(self.PREVIEW_SECONDS * 1000)
@@ -54,7 +62,7 @@ class MemoryCards(MiniGame):
             for _ in range(2)
         ]
         random.shuffle(self.cards)
-        layout_grid([card.sprite for card in self.cards], self.COLUMNS, self.ORIGIN)
+        layout_grid([card.sprite for card in self.cards], self.COLUMNS, self.GRID_CENTER)
         self.flipped = []
         self.check_timer = None
         self.preview_timer.restart()

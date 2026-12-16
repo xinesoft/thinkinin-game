@@ -359,3 +359,39 @@ Things to know:
 - **Local testing:** open the page as `127.0.0.1`, not `localhost`. pygbag's
   runtime treats a page on `localhost` as its own development server and looks
   for files that aren't there. `scripts/build_web.sh serve` does this for you.
+
+## 11. Portrait layout (mobile branch)
+
+On the `mobile` branch the game is laid out for a phone held upright: a
+480×960 screen (`config.SCREEN_SIZE`). A 1:2 shape sits between an iPhone's
+Safari window and a home-screen web app, so either way the empty bars are
+small. The art is the original 640×480 art, reused and rearranged:
+
+- **Blackboards** are stretched from the landscape `board.png` by
+  `engine/board.py`: the corners keep their size, the edges stretch one way and
+  the flat green middle both ways (a nine-slice scale). Menus and most games
+  use a full-screen board; keypad games use a shorter board with the keypad
+  below it.
+- **Touch first:** buttons, cards and keypad keys are enlarged (`scale=` on
+  `Sprite` and `Button`). Every list row and option row is one tap target.
+  Hover effects and sounds only happen with a mouse.
+- **No hover-only information:** the practice screen lists every game with its
+  description and best score; the snail's speech bubble greets the player or
+  explains the next exam test.
+- **Leaving a round:** phones have no Escape key, so each mini-game has an "x"
+  in the board's top-left corner.
+
+```mermaid
+flowchart TB
+    subgraph keypad["Keypad games (Algebra, Coins, Logic, Memorize Number)"]
+        direction TB
+        k1["x · Score · Time"] --> k2["question on a shorter board"] --> k3["3×4 keypad below the board"]
+    end
+    subgraph board["Other games"]
+        direction TB
+        b1["x · Score · Time"] --> b2["play area: cards, trays, Simon pads or sign buttons"]
+    end
+```
+
+On the desktop the window is 480×960, so it needs a screen at least about
+1000 pixels tall.

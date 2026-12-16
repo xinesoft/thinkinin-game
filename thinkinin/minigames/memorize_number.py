@@ -10,19 +10,15 @@ from .. import config
 from ..engine.graphics import Text
 from ..engine.scene import Context
 from ..engine.timer import Timer
-from .base import KeypadMiniGame, board_hud
+from .base import KeypadMiniGame
 
 
 class MemorizeNumber(KeypadMiniGame):
     key = "memorize_number"
     exam_target = 20
-    hud_layout = board_hud(25, 85)
-    background = config.BOARD_TOP
-    background_center = config.BOARD_TOP_CENTER
-    keypad_above_board = False
 
     REVEAL_MS = 1000
-    NUMBER_POSITION = (config.SCREEN_WIDTH // 2, 180)
+    NUMBER_POSITION = (config.CENTER_X, 330)
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)

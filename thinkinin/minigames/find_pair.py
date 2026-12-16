@@ -22,7 +22,7 @@ class FindPair(MiniGame):
 
     CARD_COUNT = 12
     COLUMNS = 4
-    ORIGIN = (220, 156)
+    GRID_CENTER = (config.CENTER_X, 520)
     JUDGE_DELAY_MS = 200
 
     def __init__(self, ctx: Context) -> None:
@@ -41,7 +41,7 @@ class FindPair(MiniGame):
             for card_id, face in enumerate(other_faces, start=PAIR_ID + 1)
         ]
         random.shuffle(self.cards)
-        layout_grid([card.sprite for card in self.cards], self.COLUMNS, self.ORIGIN)
+        layout_grid([card.sprite for card in self.cards], self.COLUMNS, self.GRID_CENTER)
         self.picked = []
         self.judge_timer = None
 

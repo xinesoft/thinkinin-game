@@ -4,45 +4,46 @@ from __future__ import annotations
 
 import pygame
 
-from .. import config
-from ..engine.graphics import Sprite, Text
+from .. import config, web
+from ..engine.graphics import Sprite
 from ..engine.scene import Context, Flow, Scene
-from ..engine.ui import Button, Mascot, Typewriter, board_background, speech_bubble
+from ..engine.ui import Button, Mascot, SpeechBubble, Typewriter, board_background
 from .exam import ExamScene
 from .options import OptionsScene
 from .practice import PracticeScene
 
-HINT_POSITION = (315, 190)
+FIRST_BUTTON_Y = 318
+BUTTON_SPACING = 86
 
 
 class MenuScene(Scene):
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
         self.board = board_background()
-        self.logo = Sprite("menu/title.png", center=(config.SCREEN_WIDTH // 2, 100))
-        self.bubble = speech_bubble()
+        self.logo = Sprite("menu/title.png", center=(config.CENTER_X, config.TITLE_Y + 20))
+        self.bubble = SpeechBubble()
         self.mascot = Mascot()
-        self.hint_text = Text(config.UI_FONT, 12, config.WHITE)
         self.hint = Typewriter()
         self.load_localized()
 
     def load_localized(self) -> None:
         """(Re)build everything that depends on the language."""
         self.language = self.ctx.language
-        x, y = config.SCREEN_WIDTH // 2 - 125, config.SCREEN_HEIGHT // 2
         entries: list[tuple[str, str, Flow]] = [
             ("practice", "menu.practice", self.open_practice),
             ("exam", "menu.exam", self.open_exam),
             ("options", "menu.options", self.open_options),
-            ("quit", "menu.quit", self.quit),
         ]
+        if not web.IS_WEB:  # a web page can't close itself
+            entries.append(("quit", "menu.quit", self.quit))
         self.entries = [
             (
                 Button(
                     self.ctx,
                     self.ctx.localized(f"menu/{{lang}}/{name}.png"),
                     self.ctx.localized(f"menu/{{lang}}/{name}_hover.png"),
-                    center=(x, y + index * 50),
+                    center=(config.CENTER_X, FIRST_BUTTON_Y + index * BUTTON_SPACING),
+                    scale=config.TOUCH_SCALE,
                 ),
                 hint_key,
                 action,
@@ -50,6 +51,7 @@ class MenuScene(Scene):
             for index, (name, hint_key, action) in enumerate(entries)
         ]
         self.hovered: Button | None = None
+        self.hint.reset(self.ctx.tr("menu.welcome"))
 
     async def run(self) -> None:
         self.ctx.audio.play_menu_theme()
@@ -85,20 +87,21 @@ class MenuScene(Scene):
 
     def update(self) -> None:
         hovered = None
-        for button, hint_key, _ in self.entries:
+        for button, _, _ in self.entries:
             button.update()
             if button.hovered:
                 hovered = button
-                if self.hovered is not button:
-                    self.hint.reset(self.ctx.tr(hint_key))
+        if hovered is not self.hovered and not self.ctx.using_touch:
+            # With a mouse, the snail explains whatever the pointer is over.
+            key = next((k for b, k, _ in self.entries if b is hovered), "menu.welcome")
+            self.hint.reset(self.ctx.tr(key))
         self.hovered = hovered
 
     def draw(self, surface: pygame.Surface) -> None:
         self.board.draw(surface)
         self.logo.draw(surface)
-        self.bubble.draw(surface)
-        self.mascot.draw(surface, talking=self.hovered is not None)
         for button, _, _ in self.entries:
             button.draw(surface)
-        if self.hovered:
-            self.hint_text.draw(surface, self.hint.next_frame(), HINT_POSITION)
+        message = self.hint.next_frame()
+        self.bubble.draw(surface, message)
+        self.mascot.draw(surface, talking=len(message) < len(self.hint.text))

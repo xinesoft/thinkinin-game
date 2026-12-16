@@ -25,8 +25,11 @@ class Sprite:
         *,
         center: Point | None = None,
         topleft: Point | None = None,
+        scale: float = 1.0,
     ) -> None:
         self.image = assets.image(image) if isinstance(image, str) else image
+        if scale != 1.0:
+            self.image = pygame.transform.smoothscale_by(self.image, scale)
         self.rect = self.image.get_rect()
         if center is not None:
             self.rect.center = (round(center[0]), round(center[1]))
@@ -52,8 +55,12 @@ class Sprite:
 class Animation:
     """A looping frame animation drawn at a fixed top-left position."""
 
-    def __init__(self, frames: Sequence[str], frame_ms: int, topleft: Point) -> None:
+    def __init__(
+        self, frames: Sequence[str], frame_ms: int, topleft: Point, scale: float = 1.0
+    ) -> None:
         self.frames = [assets.image(name) for name in frames]
+        if scale != 1.0:
+            self.frames = [pygame.transform.smoothscale_by(f, scale) for f in self.frames]
         self.frame_ms = frame_ms
         self.topleft = topleft
         self.index = 0
@@ -90,3 +97,39 @@ class Text:
         else:
             rect.topleft = position
         surface.blit(rendered, rect)
+
+    def wrap(self, text: str, width: int) -> list[str]:
+        """Split ``text`` into lines no wider than ``width`` pixels."""
+        lines: list[str] = []
+        line = ""
+        for word in text.split():
+            candidate = f"{line} {word}".strip()
+            if line and self.font.size(candidate)[0] > width:
+                lines.append(line)
+                line = word
+            else:
+                line = candidate
+        if line:
+            lines.append(line)
+        return lines
+
+    def draw_wrapped(
+        self,
+        surface: pygame.Surface,
+        text: str,
+        center_x: float,
+        top: float,
+        width: int,
+        *,
+        line_spacing: float = 1.25,
+    ) -> int:
+        """Draw ``text`` as centered lines starting at ``top``. Returns the height used."""
+        line_height = round(self.font.get_linesize() * line_spacing)
+        for index, line in enumerate(self.wrap(text, width)):
+            self.draw(
+                surface,
+                line,
+                (center_x, top + index * line_height + line_height // 2),
+                centered=True,
+            )
+        return line_height * len(self.wrap(text, width))

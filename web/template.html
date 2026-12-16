@@ -96,7 +96,7 @@ config = {
     cdn : "{{cookiecutter.cdn}}",
     autorun : {{cookiecutter.autorun}},
     PYBUILD : "{{cookiecutter.PYBUILD}}",
-    fb_ar   :  1.3333,
+    fb_ar   :  0.5,
     fb_width : "{{cookiecutter.width}}",
     fb_height : "{{cookiecutter.height}}"
 }
@@ -135,7 +135,8 @@ config = {
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Thinkin'in">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- "black" keeps the game below the iPhone status bar when opened from the home screen -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
     <style>
         @font-face {
@@ -204,18 +205,20 @@ config = {
             pointer-events: none;
         }
 
+        /* Portrait blackboard, the same 1:2 shape as the game. Sizes inside it
+           use cqw (percent of the board's width) so it scales as one piece. */
         .board {
             position: relative;
             box-sizing: border-box;
-            width: min(94vw, 133vh, 720px);
-            aspect-ratio: 4 / 3;
-            max-height: 94vh;
+            width: min(92vw, 46vh, 440px);
+            aspect-ratio: 1 / 2;
+            container-type: inline-size;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: clamp(6px, 2.2vmin, 18px);
-            padding: 4% 6%;
+            justify-content: flex-start;
+            gap: 6cqw;
+            padding: 20cqw 7cqw 0;
             background:
                 radial-gradient(ellipse at 30% 15%, rgba(255, 255, 255, .10), transparent 55%),
                 linear-gradient(180deg, var(--board-light), var(--board));
@@ -228,8 +231,7 @@ config = {
         }
 
         .logo {
-            width: 62%;
-            max-width: 400px;
+            width: 92%;
             filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35));
             pointer-events: none;
         }
@@ -237,16 +239,17 @@ config = {
         .tagline {
             margin: 0;
             font-family: "Chalk", system-ui, sans-serif;
-            font-size: clamp(16px, 4.2vmin, 32px);
+            font-size: 7.5cqw;
+            line-height: 1.15;
             letter-spacing: .02em;
             text-shadow: 0 2px 2px rgba(0, 0, 0, .3);
         }
 
         .snail {
             position: absolute;
-            right: 3%;
-            bottom: 3%;
-            width: 28%;
+            right: 5%;
+            bottom: 4%;
+            width: 58%;
             pointer-events: none;
             animation: bob 3s ease-in-out infinite;
         }
@@ -257,10 +260,11 @@ config = {
         #play {
             position: relative;
             z-index: 1;
-            min-width: 44%;
+            min-width: 70%;
+            margin-top: 6cqw;
             padding: .35em 1.2em .3em;
             font-family: "Chalk", system-ui, sans-serif;
-            font-size: clamp(26px, 7vmin, 52px);
+            font-size: 12cqw;
             color: var(--board);
             background: var(--chalk-yellow);
             border: 0;
@@ -281,7 +285,7 @@ config = {
         #play:focus-visible { outline: 3px solid var(--chalk); outline-offset: 4px; }
 
         .loading {
-            width: 44%;
+            width: 60%;
             height: 6px;
             background: rgba(255, 255, 255, .18);
             border-radius: 99px;
@@ -301,9 +305,10 @@ config = {
         .loading.done { visibility: hidden; }
 
         .hint {
-            max-width: 50%;  /* keeps clear of the snail in the corner */
+            max-width: 80%;
             margin: 0;
-            font-size: clamp(11px, 2.4vmin, 15px);
+            font-size: 4cqw;
+            line-height: 1.35;
             opacity: .75;
         }
 
@@ -344,7 +349,7 @@ config = {
             font-size: 14px;
             white-space: nowrap;
         }
-        @media (orientation: portrait) and (pointer: coarse) {
+        @media (orientation: landscape) and (pointer: coarse) {
             body.playing #rotate { display: flex; }
         }
     </style>
@@ -359,7 +364,7 @@ config = {
             <p class="tagline" data-i18n="tagline">10 math &amp; memory mini-games</p>
             <button id="play" type="button" disabled data-i18n="loading">Loading...</button>
             <div class="loading" id="loading" aria-hidden="true"><div class="loading-fill"></div></div>
-            <p class="hint" data-i18n="hint">Mouse, keyboard or touch · Best in landscape</p>
+            <p class="hint" data-i18n="hint">Made for phones held upright · Also plays with a mouse</p>
             <img class="snail" src="snail.png" alt="">
         </main>
         <noscript>This game needs JavaScript to run.</noscript>
@@ -371,7 +376,7 @@ config = {
         </svg>
     </button>
 
-    <div id="rotate" data-i18n="rotate">↻ Rotate your phone for a bigger board</div>
+    <div id="rotate" data-i18n="rotate">↻ Turn your phone upright to play</div>
 
     <!-- Elements pygbag's scripts expect -->
     <div id="transfer" align=center>
@@ -410,8 +415,8 @@ config = {
             tagline: "10 math & memory mini-games",
             loading: "Loading...",
             play: "Play",
-            hint: "Mouse, keyboard or touch · Best in landscape",
-            rotate: "↻ Rotate your phone for a bigger board",
+            hint: "Made for phones held upright · Also plays with a mouse",
+            rotate: "↻ Turn your phone upright to play",
         },
         es: {
             // The chalk font draws accented vowels as a TV picture, so the
@@ -419,8 +424,8 @@ config = {
             tagline: "10 minijuegos para ejercitar la mente",
             loading: "Cargando...",
             play: "Jugar",
-            hint: "Ratón, teclado o pantalla táctil · Mejor en horizontal",
-            rotate: "↻ Gira el móvil para ver la pizarra más grande",
+            hint: "Pensado para el móvil en vertical · También con ratón",
+            rotate: "↻ Pon el móvil en vertical para jugar",
         },
     }
     const LANG = (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en"
@@ -458,7 +463,7 @@ config = {
         const root = document.documentElement
         try {
             await (root.requestFullscreen ? root.requestFullscreen() : root.webkitRequestFullscreen())
-            await screen.orientation?.lock?.("landscape")
+            await screen.orientation?.lock?.("portrait")
         } catch (error) {
             // Not allowed on this device or browser; the game still fits the window.
         }

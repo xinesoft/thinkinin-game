@@ -13,7 +13,7 @@ from ..engine import assets
 from ..engine.graphics import Point, Sprite
 from ..engine.scene import Context
 from ..engine.ui import Button
-from .base import HudField, HudLayout, MiniGame
+from .base import MiniGame
 
 COIN_VALUES = (1, 5, 10, 50)
 COIN_STEP = 61
@@ -52,21 +52,19 @@ def coin_grid(rows: int, columns: int, origin: Point) -> tuple[list[Sprite], int
 class Money(MiniGame):
     key = "money"
     exam_target = 50
-    hud_layout = HudLayout(
-        score=HudField("hud.score_wide", (85, 40), (263, 66)),
-        time=HudField("hud.time_wide", (383, 40), (520, 66)),
-    )
 
     COINS_PER_ROW = 3
-    LEFT_ORIGIN = (89, 109)
-    RIGHT_ORIGIN = (config.SCREEN_WIDTH - 92 - COIN_STEP * 3, 109)
+    # The two trays side by side, coins inset 10 px from each tray's corner.
+    LEFT_TRAY_CENTER = (128, 470)
+    RIGHT_TRAY_CENTER = (352, 470)
+    COIN_INSET = (10, 10)
     # Rows per group change when the score reaches exactly these values.
     ROWS_AT_SCORE: ClassVar[dict[int, int]] = {3: 3, 7: 4, 10: 5}
 
     def __init__(self, ctx: Context) -> None:
         super().__init__(ctx)
-        self.left_box = Button(ctx, "coins/tray.png", center=(183, 263))
-        self.right_box = Button(ctx, "coins/tray.png", center=(457, 263))
+        self.left_box = Button(ctx, "coins/tray.png", center=self.LEFT_TRAY_CENTER)
+        self.right_box = Button(ctx, "coins/tray.png", center=self.RIGHT_TRAY_CENTER)
         self.rows = 2
         self.new_question()
 
@@ -76,11 +74,15 @@ class Money(MiniGame):
         else:
             self.rows = self.ROWS_AT_SCORE.get(self.score, self.rows)
         self.left_coins, self.left_total = coin_grid(
-            self.rows, self.COINS_PER_ROW, self.LEFT_ORIGIN
+            self.rows, self.COINS_PER_ROW, self._coin_origin(self.left_box)
         )
         self.right_coins, self.right_total = coin_grid(
-            self.rows, self.COINS_PER_ROW, self.RIGHT_ORIGIN
+            self.rows, self.COINS_PER_ROW, self._coin_origin(self.right_box)
         )
+
+    def _coin_origin(self, tray: Button) -> tuple[int, int]:
+        left, top = tray.normal.rect.topleft
+        return left + self.COIN_INSET[0], top + self.COIN_INSET[1]
 
     def on_event(self, event: pygame.event.Event) -> None:
         if self.left_box.clicked(event):
