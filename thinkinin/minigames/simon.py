@@ -62,7 +62,7 @@ class Simon(MiniGame):
     def light(self, pad: int) -> None:
         self.lit_pad = pad
         self.light_timer.restart()
-        self.ctx.audio.play(f"simon/tone_{pad}.wav")
+        self.ctx.audio.play(f"simon/tone_{pad}.ogg")
 
     def start_showing(self) -> None:
         while len(self.sequence) < self.length:

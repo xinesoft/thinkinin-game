@@ -24,6 +24,8 @@ flowchart TD
     scenes --> engine
     minigames --> engine
     app & scenes & minigames & engine --> shared
+    web["web.py<br/><i>browser helpers</i>"]
+    app & engine & shared --> web
     engine --> assets
 ```
 
@@ -96,10 +98,16 @@ classDiagram
 
 ## 3. How a screen runs
 
-Each screen is a `Scene` with its own loop. `run()` blocks until the scene sets
-`done`. To open another screen, a scene just calls that scene's `run()`, and
-control comes back when it finishes. That keeps the flow of the game easy to
-follow in code: it reads top to bottom, like the original.
+Each screen is a `Scene` with its own loop. `await scene.run()` returns when
+the scene sets `done`. To open another screen, an event handler calls
+`self.start(flow)` with an async function, for example
+`self.start(self.open_practice)`. The loop runs that flow before the next
+frame, and this screen carries on when it finishes. That keeps the flow of the
+game easy to follow in code: it reads top to bottom, like the original.
+
+The loop is `async` so it can hand control back to the browser every frame
+(`await asyncio.sleep(0)`); see [section 10](#10-browser-version). On the
+desktop it runs under `asyncio.run` like an ordinary loop.
 
 ```mermaid
 sequenceDiagram
@@ -108,14 +116,18 @@ sequenceDiagram
     loop every frame (60 FPS) until done
         S->>P: get events
         alt window closed
-            S-->>S: raise QuitGame (caught in app.main)
+            S-->>S: raise QuitGame (caught in app.run_game)
         else other events
             S->>S: handle_event(event)
+        end
+        opt a handler called start(flow)
+            S->>S: await flow() (e.g. another scene's run())
         end
         S->>S: update()
         S->>S: fill background, draw(surface), draw cursor
         S->>P: flip display
         S->>P: clock.tick(60)
+        S->>S: await asyncio.sleep(0)
     end
 ```
 
@@ -298,6 +310,46 @@ subfolders. Buttons come as a pair: `name.png` and `name_hover.png`.
   questions, answer input, exam points and saving.
 - `tests/test_smoke.py`: creates every scene and mini-game in both languages,
   clicks and types at random for 200 frames, and checks that closing the window
-  quits.
+  quits and that `Scene.start` runs a flow.
 
 The tests run without a window, using SDL's dummy video and audio drivers.
+
+## 10. Browser version
+
+The browser build uses [pygbag](https://pygame-web.github.io/), which runs
+CPython and pygame-ce compiled to WebAssembly. The game code is the same as on
+the desktop; only a few spots check `web.IS_WEB`.
+
+```mermaid
+flowchart LR
+    subgraph build["scripts/build_web.sh"]
+        direction TB
+        stage["copy web/main.py + thinkinin/<br/>into build/web-src/"] --> pygbag["pygbag --build"]
+    end
+    pygbag --> out["build/web-src/build/web/<br/>index.html · web-src.apk"]
+    out --> host["any static web host"]
+    host --> browser["browser"]
+    cdn[("pygame-web CDN<br/>Python + pygame runtime")] --> browser
+```
+
+| Piece | Role |
+|-------|------|
+| `web/main.py` | Entry point pygbag looks for. It imports `pygame` itself, because pygbag decides which built-in libraries to load by scanning this file, then awaits `run_game()`. |
+| `thinkinin/web.py` | Browser helpers: `IS_WEB`, `localStorage` access, browser fullscreen, and re-fitting the canvas after the display is created. |
+| `save.py` | Reads and writes `localStorage` (key `thinkinin.save`) instead of a file when `IS_WEB`. |
+| `engine/display.py` | In the browser, never switches display modes. The Options fullscreen toggle asks the browser to make the page fullscreen instead. |
+| `app.py` | `run_game()` starts over from the intro after the credits, since a web page can't close itself. |
+
+Things to know:
+
+- **Why async:** the browser runs everything on one thread. A loop that never
+  yields would freeze the tab, so every frame ends with `await asyncio.sleep(0)`.
+- **Audio** must be Ogg Vorbis, which is why the Simon tones are `.ogg`.
+- **The page needs a click before starting.** Browsers only allow sound after
+  the user interacts with the page, so pygbag shows "Ready to start" first.
+- **Hosting:** the output is static files. The Python runtime itself loads from
+  pygbag's CDN, so players need an internet connection.
+- **Local testing:** pygbag's runtime treats a page on `localhost` as its own
+  development server on port 8000. Use `scripts/build_web.sh serve` (which
+  runs that server), or open the page as `127.0.0.1` when serving it some other
+  way.

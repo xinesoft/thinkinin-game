@@ -1,0 +1,49 @@
+# Build the browser version with pygbag and publish it on GitHub Pages.
+name: Deploy browser version
+
+on:
+  push:
+    branches: [master, web]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deployment at a time; a newer push replaces a queued one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: |
+          python -m pip install -e ".[dev]"
+          pytest -q
+
+      - name: Build browser version
+        run: scripts/build_web.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web-src/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

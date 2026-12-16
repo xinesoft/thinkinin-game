@@ -20,9 +20,9 @@ class SplashScene(Scene):
         self.image = Sprite(image, center=center)
         self.timer = Timer(duration_ms)
 
-    def run(self) -> None:
+    async def run(self) -> None:
         self.timer.restart()
-        super().run()
+        await super().run()
 
     def update(self) -> None:
         if self.timer.expired:
@@ -48,7 +48,7 @@ class IntroScene(SplashScene):
             self.caption.draw(surface, self.ctx.tr("intro.presents"), (350, 350))
 
 
-def play_credits(ctx: Context) -> None:
+async def play_credits(ctx: Context) -> None:
     """The closing credits, then the studio logo."""
-    SplashScene(ctx, "splash/credits.png", config.SCREEN_CENTER, 7000).run()
-    SplashScene(ctx, "splash/studio_logo.png", LOGO_CENTER, 3000).run()
+    await SplashScene(ctx, "splash/credits.png", config.SCREEN_CENTER, 7000).run()
+    await SplashScene(ctx, "splash/studio_logo.png", LOGO_CENTER, 3000).run()

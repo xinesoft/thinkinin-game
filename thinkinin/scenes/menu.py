@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import pygame
 
 from .. import config
 from ..engine.graphics import Sprite, Text
-from ..engine.scene import Context, Scene
+from ..engine.scene import Context, Flow, Scene
 from ..engine.ui import Button, Mascot, Typewriter, board_background, speech_bubble
 from .exam import ExamScene
 from .options import OptionsScene
@@ -32,7 +30,7 @@ class MenuScene(Scene):
         """(Re)build everything that depends on the language."""
         self.language = self.ctx.language
         x, y = config.SCREEN_WIDTH // 2 - 125, config.SCREEN_HEIGHT // 2
-        entries: list[tuple[str, str, Callable[[], None]]] = [
+        entries: list[tuple[str, str, Flow]] = [
             ("practice", "menu.practice", self.open_practice),
             ("exam", "menu.exam", self.open_exam),
             ("options", "menu.options", self.open_options),
@@ -53,36 +51,36 @@ class MenuScene(Scene):
         ]
         self.hovered: Button | None = None
 
-    def run(self) -> None:
+    async def run(self) -> None:
         self.ctx.audio.play_menu_theme()
-        super().run()
+        await super().run()
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            self.quit()
+            self.done = True
             return
         for button, _, action in self.entries:
             if button.clicked(event):
-                action()
+                self.start(action)
                 break
 
-    def open_practice(self) -> None:
+    async def open_practice(self) -> None:
         self.ctx.audio.play(config.SOUND_CLICK)
-        PracticeScene(self.ctx).run()
-        self.ctx.audio.play(config.SOUND_CLICK)
-
-    def open_exam(self) -> None:
-        self.ctx.audio.play(config.SOUND_CLICK)
-        ExamScene(self.ctx).run()
+        await PracticeScene(self.ctx).run()
         self.ctx.audio.play(config.SOUND_CLICK)
 
-    def open_options(self) -> None:
+    async def open_exam(self) -> None:
         self.ctx.audio.play(config.SOUND_CLICK)
-        OptionsScene(self.ctx).run()
+        await ExamScene(self.ctx).run()
+        self.ctx.audio.play(config.SOUND_CLICK)
+
+    async def open_options(self) -> None:
+        self.ctx.audio.play(config.SOUND_CLICK)
+        await OptionsScene(self.ctx).run()
         if self.ctx.language != self.language:
             self.load_localized()
 
-    def quit(self) -> None:
+    async def quit(self) -> None:
         self.done = True
 
     def update(self) -> None:

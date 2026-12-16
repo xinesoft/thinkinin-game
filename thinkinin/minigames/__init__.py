@@ -30,10 +30,10 @@ GAMES: tuple[type[MiniGame], ...] = (
 )
 
 
-def play_round(ctx: Context, game: type[MiniGame]) -> RoundResult:
+async def play_round(ctx: Context, game: type[MiniGame]) -> RoundResult:
     """Play one round, pausing the menu theme while the game music plays."""
     ctx.audio.fade_menu_theme()
-    result = game(ctx).play()
+    result = await game(ctx).play()
     ctx.audio.stop_music()
     ctx.audio.play_menu_theme()
     return result

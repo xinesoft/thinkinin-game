@@ -75,9 +75,9 @@ class MiniGame(Scene):
     def exam_points(cls, score: int) -> float:
         return min(score, cls.exam_target) / cls.exam_target * config.EXAM_POINTS_PER_TEST
 
-    def play(self) -> RoundResult:
+    async def play(self) -> RoundResult:
         """Run the round and report how it went."""
-        self.run()
+        await self.run()
         return RoundResult(self.score, self.completed)
 
     @property

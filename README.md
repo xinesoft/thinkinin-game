@@ -54,6 +54,30 @@ Settings and scores are saved to `save.json` in your user data folder
 (`~/.local/share/thinkinin/` on Linux, `~/Library/Application Support/thinkinin/`
 on macOS, `%APPDATA%\thinkinin\` on Windows).
 
+## Play in the browser
+
+The game also runs in web browsers, compiled to WebAssembly with
+[pygbag](https://pygame-web.github.io/).
+
+**Play online:** https://xinesoft.github.io/thinkinin-game/
+
+The GitHub Actions workflow in `.github/workflows/pages.yml` runs the tests,
+builds the browser version and publishes it to GitHub Pages on every push to
+`master` or `web`.
+
+To build it yourself:
+
+```sh
+scripts/build_web.sh          # build into build/web-src/build/web/
+scripts/build_web.sh serve    # build and play at http://localhost:8000
+scripts/build_web.sh archive  # also make a .zip for itch.io
+```
+
+The output folder is plain static files that can go on any web host, such as
+GitHub Pages or itch.io. In the browser, settings and scores are saved in the
+page's local storage. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#10-browser-version) for how it works.
+
 ## Project layout
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams of how everything
@@ -66,6 +90,7 @@ thinkinin/
 ├── config.py         # screen size, colors, fonts, sounds, rules
 ├── i18n.py           # Spanish/English strings
 ├── save.py           # settings, high scores and exam record (JSON)
+├── web.py            # browser helpers for the WebAssembly build
 ├── engine/           # small reusable layer over pygame
 │   ├── assets.py     #   cached image/font/sound loading
 │   ├── audio.py      #   sound effects, music and volume
@@ -87,6 +112,8 @@ thinkinin/
 │   └── ...           #   one module per game
 └── assets/           # original images, fonts and audio
 tests/                # rule tests and headless smoke tests
+web/main.py           # browser entry point used by pygbag
+scripts/build_web.sh  # builds the browser version
 ```
 
 ## Development

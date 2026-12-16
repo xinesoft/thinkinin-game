@@ -1,4 +1,8 @@
-"""Persistent settings and scores, stored as JSON in the user's data folder."""
+"""Persistent settings and scores, stored as JSON.
+
+On the desktop the JSON lives in the user's data folder; in the browser it is
+kept in localStorage.
+"""
 
 from __future__ import annotations
 
@@ -9,11 +13,13 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from . import web
 from .i18n import Language
 
 log = logging.getLogger(__name__)
 
 APP_NAME = "thinkinin"
+WEB_STORAGE_KEY = "thinkinin.save"
 DEFAULT_EXAM_NAME = "nombrE"
 
 
@@ -53,7 +59,7 @@ class SaveData:
         """Load saved data, falling back to defaults if missing or unreadable."""
         path = path or default_save_path()
         try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw = json.loads(_read(path))
             settings = raw.get("settings", {})
             exam = raw.get("exam_record", {})
             return cls(
@@ -82,8 +88,7 @@ class SaveData:
             "exam_record": asdict(self.exam_record),
         }
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            _write(self.path, json.dumps(data, indent=2))
         except OSError as error:
             log.warning("Could not write save file %s: %s", self.path, error)
 
@@ -109,6 +114,23 @@ class SaveData:
         self.high_scores.clear()
         self.exam_record = ExamRecord()
         self.save()
+
+
+def _read(path: Path) -> str:
+    if web.IS_WEB:
+        text = web.storage_get(WEB_STORAGE_KEY)
+        if text is None:
+            raise FileNotFoundError(WEB_STORAGE_KEY)
+        return text
+    return path.read_text(encoding="utf-8")
+
+
+def _write(path: Path, text: str) -> None:
+    if web.IS_WEB:
+        web.storage_set(WEB_STORAGE_KEY, text)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 def _clamp_volume(value: object) -> int:

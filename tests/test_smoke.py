@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 
 import pygame
@@ -95,4 +96,24 @@ def test_closing_the_window_quits(ctx):
 
     pygame.event.post(pygame.event.Event(pygame.QUIT))
     with pytest.raises(QuitGame):
-        MenuScene(ctx).run()
+        asyncio.run(MenuScene(ctx).run())
+
+
+def test_scene_runs_a_started_flow(ctx):
+    """A flow passed to Scene.start runs before the next frame, then the scene resumes."""
+    from thinkinin.engine.scene import Scene
+
+    calls = []
+
+    class Outer(Scene):
+        def update(self):
+            if not calls:
+                self.start(self.inner)
+            else:
+                self.done = True
+
+        async def inner(self):
+            calls.append("inner")
+
+    asyncio.run(Outer(ctx).run())
+    assert calls == ["inner"]

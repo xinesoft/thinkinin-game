@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 import pygame
@@ -51,12 +53,19 @@ class Context:
         return path.format(lang=self.language.code)
 
 
+Flow = Callable[[], Awaitable[None]]
+
+
 class Scene:
-    """A screen with its own loop. :meth:`run` blocks until :attr:`done` is set.
+    """A screen with its own loop. Awaiting :meth:`run` returns once :attr:`done` is set.
 
     Subclasses override :meth:`handle_event`, :meth:`update` and :meth:`draw`.
-    A scene may run another scene from inside those hooks; control returns
-    when the inner scene finishes.
+    To open another screen from an event handler, pass an async function to
+    :meth:`start`; this scene pauses until it finishes.
+
+    The loop is async so that it can yield to the browser every frame when
+    running on the web (see ``pygbag``). On the desktop it runs under
+    ``asyncio.run`` and behaves like an ordinary loop.
     """
 
     background_color: tuple[int, int, int] = config.BACKGROUND_COLOR
@@ -64,23 +73,35 @@ class Scene:
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
         self.done = False
+        self._pending: Flow | None = None
 
     @property
     def cursor_visible(self) -> bool:
         return True
 
-    def run(self) -> None:
+    def start(self, flow: Flow) -> None:
+        """Run ``flow`` (usually another scene) before this scene's next frame."""
+        self._pending = flow
+
+    async def run(self) -> None:
         self.done = False
         while not self.done:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     raise QuitGame
                 self.handle_event(event)
+                if self._pending:
+                    break
+            if self._pending:
+                flow, self._pending = self._pending, None
+                await flow()
+                continue
             if self.done:
                 break
             self.update()
             self._render()
             self.ctx.clock.tick(config.FPS)
+            await asyncio.sleep(0)
 
     def _render(self) -> None:
         surface = self.ctx.display.surface

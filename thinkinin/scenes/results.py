@@ -118,6 +118,6 @@ class NameEntryScene(_ResultsBase):
         )
         self.continue_button.draw(surface)
 
-    def ask(self) -> str:
-        self.run()
+    async def ask(self) -> str:
+        await self.run()
         return self.name

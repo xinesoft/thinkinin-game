@@ -12,6 +12,7 @@ dependencies = ["pygame-ce>=2.4"]
 
 [project.optional-dependencies]
 dev = ["ruff", "pytest"]
+web = ["pygbag>=0.9"]
 
 [project.scripts]
 thinkinin = "thinkinin.app:main"

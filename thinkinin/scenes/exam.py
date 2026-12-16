@@ -71,25 +71,25 @@ class ExamScene(_ExamScreen):
             self.done = True
         elif self.main_button.clicked(event):
             self.ctx.audio.play(config.SOUND_CLICK)
-            self.take_exam()
+            self.start(self.take_exam)
         elif self.back_button.clicked(event):
             self.done = True
 
-    def take_exam(self) -> None:
+    async def take_exam(self) -> None:
         tests = random.sample(GAMES, config.EXAM_TEST_COUNT)
         total = 0.0
         for number, game in enumerate(tests, start=1):
-            if not BetweenTestsScene(self.ctx, number, game).proceed():
+            if not await BetweenTestsScene(self.ctx, number, game).proceed():
                 return
-            result = play_round(self.ctx, game)
+            result = await play_round(self.ctx, game)
             if not result.completed:
                 return
             total += game.exam_points(result.score)
         total = round(total, 1)
         new_record = self.ctx.save.is_exam_record(total)
-        ScoreScene(self.ctx, total, new_record, step=0.1, decimals=1).run()
+        await ScoreScene(self.ctx, total, new_record, step=0.1, decimals=1).run()
         if new_record:
-            name = NameEntryScene(self.ctx).ask()
+            name = await NameEntryScene(self.ctx).ask()
             self.ctx.save.set_exam_record(total, name)
 
     def draw(self, surface: pygame.Surface) -> None:
@@ -113,9 +113,9 @@ class BetweenTestsScene(_ExamScreen):
         self.title_text = Text(config.UI_FONT, 20, config.ORANGE)
         self.accepted = False
 
-    def proceed(self) -> bool:
+    async def proceed(self) -> bool:
         """Run the screen; True if the player chose to take the test."""
-        self.run()
+        await self.run()
         return self.accepted
 
     def handle_event(self, event: pygame.event.Event) -> None:

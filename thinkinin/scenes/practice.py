@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+
 import pygame
 
 from .. import config
@@ -63,14 +65,14 @@ class PracticeScene(Scene):
             for button, game in self.game_buttons:
                 if button.clicked(event):
                     self.ctx.audio.play(config.SOUND_CLICK)
-                    self.play(game)
+                    self.start(functools.partial(self.play, game))
                     break
 
-    def play(self, game: type[MiniGame]) -> None:
-        result = play_round(self.ctx, game)
+    async def play(self, game: type[MiniGame]) -> None:
+        result = await play_round(self.ctx, game)
         if result.completed:
             new_record = self.ctx.save.submit_score(game.key, result.score)
-            ScoreScene(self.ctx, result.score, new_record).run()
+            await ScoreScene(self.ctx, result.score, new_record).run()
 
     def update(self) -> None:
         hovered: Button | None = None
