@@ -3,7 +3,7 @@ name: Deploy browser version
 
 on:
   push:
-    branches: [master, web]
+    branches: [master, mobile]
   workflow_dispatch:
 
 permissions:

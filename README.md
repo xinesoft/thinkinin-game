@@ -75,7 +75,7 @@ WebAssembly with [pygbag](https://pygame-web.github.io/).
 
 The GitHub Actions workflow in `.github/workflows/pages.yml` runs the tests,
 builds the browser version and publishes it to GitHub Pages on every push to
-`master` or `web`.
+`master` or `mobile`.
 
 To build it yourself:
 
