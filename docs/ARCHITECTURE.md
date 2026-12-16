@@ -324,9 +324,10 @@ the desktop; only a few spots check `web.IS_WEB`.
 flowchart LR
     subgraph build["scripts/build_web.sh"]
         direction TB
-        stage["copy web/main.py + thinkinin/<br/>into build/web-src/"] --> pygbag["pygbag --build"]
+        stage["copy web/main.py + thinkinin/<br/>into build/web-src/"] --> pygbag["pygbag --build<br/>with web/template.html"]
+        pygbag --> extras["make_web_assets.py<br/>icons · preview.png · manifest"]
     end
-    pygbag --> out["build/web-src/build/web/<br/>index.html · web-src.apk"]
+    extras --> out["build/web/<br/>index.html · web-src.apk · icons"]
     out --> host["any static web host"]
     host --> browser["browser"]
     cdn[("pygame-web CDN<br/>Python + pygame runtime")] --> browser
@@ -335,21 +336,26 @@ flowchart LR
 | Piece | Role |
 |-------|------|
 | `web/main.py` | Entry point pygbag looks for. It imports `pygame` itself, because pygbag decides which built-in libraries to load by scanning this file, then awaits `run_game()`. |
+| `web/template.html` | The page, based on pygbag's template. Its Python block boots the game; the HTML has the start screen, link-preview (Open Graph and Twitter) tags, icons, and the mobile layout. |
+| `scripts/make_web_assets.py` | Draws the app icons (the snail on a blackboard), renders the real main menu into the 1200×630 preview image, and writes the web app manifest. |
 | `thinkinin/web.py` | Browser helpers: `IS_WEB`, `localStorage` access, browser fullscreen, and re-fitting the canvas after the display is created. |
 | `save.py` | Reads and writes `localStorage` (key `thinkinin.save`) instead of a file when `IS_WEB`. |
 | `engine/display.py` | In the browser, never switches display modes. The Options fullscreen toggle asks the browser to make the page fullscreen instead. |
-| `app.py` | `run_game()` starts over from the intro after the credits, since a web page can't close itself. |
+| `app.py` | `run_game()` starts over from the intro after the credits, since a web page can't close itself. In the browser it keeps the page's title instead of setting the window caption. |
+| `engine/scene.py` | Tracks whether the player is using touch (`Context.using_touch`), to hide the mouse pointer and show the on-screen letters when entering a name. |
 
 Things to know:
 
 - **Why async:** the browser runs everything on one thread. A loop that never
   yields would freeze the tab, so every frame ends with `await asyncio.sleep(0)`.
 - **Audio** must be Ogg Vorbis, which is why the Simon tones are `.ogg`.
-- **The page needs a click before starting.** Browsers only allow sound after
-  the user interacts with the page, so pygbag shows "Ready to start" first.
+- **Starting:** the template waits for the start screen's Play button
+  (`thinkinin_play_pressed`) before running the game. Browsers only allow
+  sound after the user interacts with the page, and that press counts.
+- **Chalk font:** it draws accented vowels as a TV picture, so chalk-font text
+  on the page and in the game avoids them.
 - **Hosting:** the output is static files. The Python runtime itself loads from
   pygbag's CDN, so players need an internet connection.
-- **Local testing:** pygbag's runtime treats a page on `localhost` as its own
-  development server on port 8000. Use `scripts/build_web.sh serve` (which
-  runs that server), or open the page as `127.0.0.1` when serving it some other
-  way.
+- **Local testing:** open the page as `127.0.0.1`, not `localhost`. pygbag's
+  runtime treats a page on `localhost` as its own development server and looks
+  for files that aren't there. `scripts/build_web.sh serve` does this for you.

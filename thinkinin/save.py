@@ -76,7 +76,7 @@ class SaveData:
                 path=path,
             )
         except FileNotFoundError:
-            return cls(path=path)
+            return cls(settings=default_settings(), path=path)
         except (OSError, ValueError, TypeError, AttributeError) as error:
             log.warning("Ignoring unreadable save file %s: %s", path, error)
             return cls(path=path)
@@ -114,6 +114,13 @@ class SaveData:
         self.high_scores.clear()
         self.exam_record = ExamRecord()
         self.save()
+
+
+def default_settings() -> Settings:
+    """Settings for a first run. In the browser, the language follows the browser's."""
+    if web.IS_WEB and not web.browser_prefers_spanish():
+        return Settings(language=Language.ENGLISH)
+    return Settings()
 
 
 def _read(path: Path) -> str:

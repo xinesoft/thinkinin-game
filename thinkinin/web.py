@@ -40,6 +40,29 @@ def storage_set(key: str, value: str) -> None:
         log.warning("Could not write localStorage: %s", error)
 
 
+def is_touch_device() -> bool:
+    """Whether the main pointer is a finger (phones and tablets)."""
+    try:
+        return bool(_window().matchMedia("(pointer: coarse)").matches)
+    except Exception:
+        return False
+
+
+def page_title() -> str | None:
+    try:
+        return str(_window().document.title)
+    except Exception:
+        return None
+
+
+def browser_prefers_spanish() -> bool:
+    """Whether the browser's preferred language is Spanish."""
+    try:
+        return str(_window().navigator.language).lower().startswith("es")
+    except Exception:
+        return False
+
+
 def fit_canvas() -> None:
     """Re-fit the page canvas to the window after the display mode changes.
 

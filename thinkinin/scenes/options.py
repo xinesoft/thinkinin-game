@@ -83,7 +83,8 @@ class OptionsScene(Scene):
             self.reset_scores = not self.reset_scores
         elif self.volume_button.pressed(event):
             if event.button == 1:
-                self.volume = min(100, self.volume + VOLUME_STEP)
+                # Wraps from 100 back to 0, so it can be lowered without a right click.
+                self.volume = self.volume + VOLUME_STEP if self.volume < 100 else 0
             elif event.button == 3:
                 self.volume = max(0, self.volume - VOLUME_STEP)
         elif self.apply_button.pressed(event):

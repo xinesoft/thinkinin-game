@@ -39,6 +39,8 @@ class Context:
     save: SaveData
     cursor: Cursor
     clock: pygame.time.Clock = field(default_factory=pygame.time.Clock)
+    using_touch: bool = False
+    """True while the player is using a touchscreen (last input was a touch)."""
 
     @property
     def language(self) -> Language:
@@ -89,6 +91,7 @@ class Scene:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     raise QuitGame
+                self._track_input_device(event)
                 self.handle_event(event)
                 if self._pending:
                     break
@@ -103,11 +106,18 @@ class Scene:
             self.ctx.clock.tick(config.FPS)
             await asyncio.sleep(0)
 
+    def _track_input_device(self, event: pygame.event.Event) -> None:
+        if event.type in (pygame.FINGERDOWN, pygame.FINGERMOTION):
+            self.ctx.using_touch = True
+        elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+            # Touches also arrive as emulated mouse events, flagged with `touch`.
+            self.ctx.using_touch = bool(getattr(event, "touch", False))
+
     def _render(self) -> None:
         surface = self.ctx.display.surface
         surface.fill(self.background_color)
         self.draw(surface)
-        if self.cursor_visible:
+        if self.cursor_visible and not self.ctx.using_touch:
             self.ctx.cursor.draw(surface)
         self.ctx.display.present()
 

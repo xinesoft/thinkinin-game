@@ -32,13 +32,23 @@ def create_context() -> Context:
         config.MIXER_FREQUENCY, config.MIXER_SIZE, config.MIXER_CHANNELS, config.MIXER_BUFFER
     )
     pygame.init()
-    pygame.display.set_caption(config.WINDOW_TITLE)
-    _set_window_icon()
+    if web.IS_WEB:
+        # The caption becomes the browser tab title; keep the page's own.
+        pygame.display.set_caption(web.page_title() or config.WINDOW_TITLE)
+    else:
+        pygame.display.set_caption(config.WINDOW_TITLE)
+        _set_window_icon()
 
     save = SaveData.load()
     display = Display(save.settings.fullscreen)
     pygame.mouse.set_visible(False)
-    return Context(display=display, audio=Audio(save.settings.volume), save=save, cursor=Cursor())
+    return Context(
+        display=display,
+        audio=Audio(save.settings.volume),
+        save=save,
+        cursor=Cursor(),
+        using_touch=web.IS_WEB and web.is_touch_device(),
+    )
 
 
 async def run_game() -> None:

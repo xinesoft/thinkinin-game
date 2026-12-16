@@ -117,3 +117,37 @@ def test_scene_runs_a_started_flow(ctx):
 
     asyncio.run(Outer(ctx).run())
     assert calls == ["inner"]
+
+
+def test_touch_input_hides_cursor_and_mouse_shows_it(ctx):
+    from thinkinin.engine.scene import Scene
+
+    scene = Scene(ctx)
+    scene._track_input_device(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(5, 5), button=1, touch=True)
+    )
+    assert ctx.using_touch
+    scene._track_input_device(pygame.event.Event(pygame.MOUSEMOTION, pos=(5, 5), touch=False))
+    assert not ctx.using_touch
+
+
+def test_volume_wraps_around_with_left_clicks(ctx):
+    scene = OptionsScene(ctx)
+    scene.volume = 90
+    center = scene.volume_button.normal.rect.center
+    scene.handle_event(click_at(center))
+    assert scene.volume == 100
+    scene.handle_event(click_at(center))
+    assert scene.volume == 0
+
+
+def test_name_entry_on_screen_letters(ctx):
+    ctx.using_touch = True
+    scene = NameEntryScene(ctx)
+    for letter in "abcd":
+        scene.handle_event(click_at(scene.keyboard.keys[letter].center))
+    scene.handle_event(click_at(scene.keyboard.keys["<"].center))
+    assert scene.name == "abc"
+    scene.update()
+    scene.handle_event(click_at(scene.continue_button.normal.rect.center))
+    assert scene.done

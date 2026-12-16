@@ -1,0 +1,518 @@
+<html lang="en"><script src="{{cookiecutter.cdn}}pythons.js" type=module id="site" data-python="python{{cookiecutter.PYBUILD}}" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+
+# Page template for the browser build, based on pygbag's default.tmpl
+# (https://pygame-web.github.io/). The Python block below boots the game; the
+# HTML after it is the page itself. scripts/build_web.sh replaces __SITE_URL__
+# with the site's address after pygbag fills in its "cookiecutter" placeholders.
+
+import sys
+import asyncio
+import platform
+import json
+from pathlib import Path
+
+# do not rename
+async def custom_site():
+    import embed
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+    bundle = "{{cookiecutter.archive}}"
+
+    appdir = Path(f"/data/data/{bundle}")
+    appdir.mkdir()
+
+    # unpack the game into the work dir
+    if platform.window.location.host.find('.itch.zone')>0:
+        import zipfile
+        async with platform.fopen("{{cookiecutter.archive}}.apk", "rb") as archive:
+            with zipfile.ZipFile(archive) as zip_ref:
+                zip_ref.extractall(appdir.as_posix())
+    else:
+        import tarfile
+        async with platform.fopen("{{cookiecutter.archive}}.tar.gz", "rb") as archive:
+            tar = tarfile.open(fileobj=archive, mode="r:gz")
+            tar.extractall(path=appdir.as_posix(), filter='tar')
+            tar.close()
+
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+    # wait for preloading: images and wasm compilation of bundled modules
+    while embed.counter()<0:
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # Wait on the start screen until the player presses Play. That press is
+    # also the interaction browsers require before a page may play sound.
+    __import__(__name__).__file__ = main
+    platform.window.thinkinin_ready()
+    while not platform.window.thinkinin_play_pressed:
+        await asyncio.sleep(.1)
+
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+
+    __import__(__name__).__file__ = main
+
+    def ui_callback(pkg):
+        platform.window.infobox.innerText = f"installing {pkg}"
+
+    await shell.source(main, callback=ui_callback)
+
+    # if you don't reach that step, main.py has an infinite sync loop somewhere
+
+    platform.window.infobox.style.display = "none"
+    platform.window.config.gui_divider = 1
+    platform.window.window_resize()
+    print("template: done")
+
+    shell.interactive()
+
+asyncio.run( custom_site() )
+
+
+
+# BEGIN BLOCK
+#
+# do not alter this comment block: it separates the python code from the html
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+--><script type="application/javascript">
+// END BLOCK
+
+// this dict is available under PyConfig.config from __main__
+config = {
+    xtermjs : "{{cookiecutter.xtermjs}}" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 0,
+    gui_divider : 2,
+    ume_block : {{cookiecutter.ume_block}},
+    can_close : {{cookiecutter.can_close}},
+    archive : "{{cookiecutter.archive}}",
+    gui_debug : 2,
+    cdn : "{{cookiecutter.cdn}}",
+    autorun : {{cookiecutter.autorun}},
+    PYBUILD : "{{cookiecutter.PYBUILD}}",
+    fb_ar   :  1.3333,
+    fb_width : "{{cookiecutter.width}}",
+    fb_height : "{{cookiecutter.height}}"
+}
+</script>
+
+    <title>Thinkin'in · math &amp; memory mini-games</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="Ten 60-second math and memory mini-games with a friendly snail. Practice, take the exam and beat your best score, right in your browser.">
+    <meta name="theme-color" content="#1f5c2a">
+    <link rel="canonical" href="__SITE_URL__">
+
+    <!-- Link previews (WhatsApp, Slack, Facebook, LinkedIn, X...) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Thinkin'in">
+    <meta property="og:title" content="Thinkin'in · math &amp; memory mini-games">
+    <meta property="og:description" content="Ten 60-second math and memory mini-games with a friendly snail. Play free in your browser, on desktop or phone.">
+    <meta property="og:url" content="__SITE_URL__">
+    <meta property="og:image" content="__SITE_URL__preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Thinkin'in main menu: a blackboard with a snail teacher">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="es_ES">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Thinkin'in · math &amp; memory mini-games">
+    <meta name="twitter:description" content="Ten 60-second math and memory mini-games. Play free in your browser.">
+    <meta name="twitter:image" content="__SITE_URL__preview.png">
+
+    <!-- Icons and installing to the home screen -->
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Thinkin'in">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        @font-face {
+            font-family: "Chalk";
+            src: url("chalk.ttf") format("truetype");
+            font-display: swap;
+        }
+
+        :root {
+            --page: #c8c8c8;
+            --board: #1f5c2a;
+            --board-light: #2a7337;
+            --frame: #c69c3c;
+            --frame-dark: #8a6a22;
+            --chalk: #f7f5ee;
+            --chalk-yellow: #f2df5a;
+        }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: var(--page);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            overscroll-behavior: none;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* the canvas must not have any border or padding, or mouse coords will be wrong */
+        canvas.emscripten {
+            border: 0 none;
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            padding: 0;
+            margin: 0 auto;
+            position: absolute;
+            inset: 0;
+            outline: none;
+            touch-action: none;
+        }
+
+        /* pygbag's own loader, console and debug widgets: kept for its scripts, never shown */
+        #transfer, #infobox, #crt, #dlg, #pyconsole, #html { display: none !important; }
+
+        /* ---------- start screen ---------- */
+
+        #start {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            background: radial-gradient(circle at 50% 40%, #dcdcdc, var(--page) 70%);
+            transition: opacity .35s ease;
+        }
+        #start.gone {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .board {
+            position: relative;
+            box-sizing: border-box;
+            width: min(94vw, 133vh, 720px);
+            aspect-ratio: 4 / 3;
+            max-height: 94vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(6px, 2.2vmin, 18px);
+            padding: 4% 6%;
+            background:
+                radial-gradient(ellipse at 30% 15%, rgba(255, 255, 255, .10), transparent 55%),
+                linear-gradient(180deg, var(--board-light), var(--board));
+            border: clamp(8px, 2.2vmin, 18px) solid var(--frame);
+            border-radius: clamp(10px, 2.5vmin, 22px);
+            box-shadow: inset 0 0 0 3px var(--frame-dark), 0 18px 40px rgba(0, 0, 0, .35);
+            color: var(--chalk);
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .logo {
+            width: 62%;
+            max-width: 400px;
+            filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35));
+            pointer-events: none;
+        }
+
+        .tagline {
+            margin: 0;
+            font-family: "Chalk", system-ui, sans-serif;
+            font-size: clamp(16px, 4.2vmin, 32px);
+            letter-spacing: .02em;
+            text-shadow: 0 2px 2px rgba(0, 0, 0, .3);
+        }
+
+        .snail {
+            position: absolute;
+            right: 3%;
+            bottom: 3%;
+            width: 28%;
+            pointer-events: none;
+            animation: bob 3s ease-in-out infinite;
+        }
+        @keyframes bob {
+            50% { transform: translateY(-4%); }
+        }
+
+        #play {
+            position: relative;
+            z-index: 1;
+            min-width: 44%;
+            padding: .35em 1.2em .3em;
+            font-family: "Chalk", system-ui, sans-serif;
+            font-size: clamp(26px, 7vmin, 52px);
+            color: var(--board);
+            background: var(--chalk-yellow);
+            border: 0;
+            border-radius: 999px;
+            box-shadow: 0 5px 0 #b59f2b, 0 10px 18px rgba(0, 0, 0, .3);
+            cursor: pointer;
+            transition: transform .08s ease, box-shadow .08s ease, opacity .2s;
+        }
+        #play:hover:not(:disabled) { transform: translateY(-2px); }
+        #play:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #b59f2b, 0 4px 10px rgba(0, 0, 0, .3);
+        }
+        #play:disabled {
+            cursor: progress;
+            opacity: .55;
+        }
+        #play:focus-visible { outline: 3px solid var(--chalk); outline-offset: 4px; }
+
+        .loading {
+            width: 44%;
+            height: 6px;
+            background: rgba(255, 255, 255, .18);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .loading-fill {
+            width: 30%;
+            height: 100%;
+            background: var(--chalk);
+            border-radius: 99px;
+            animation: slide 1.2s ease-in-out infinite;
+        }
+        @keyframes slide {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(340%); }
+        }
+        .loading.done { visibility: hidden; }
+
+        .hint {
+            max-width: 50%;  /* keeps clear of the snail in the corner */
+            margin: 0;
+            font-size: clamp(11px, 2.4vmin, 15px);
+            opacity: .75;
+        }
+
+        /* ---------- in-game controls ---------- */
+
+        #fullscreen {
+            position: fixed;
+            z-index: 50;
+            top: max(10px, env(safe-area-inset-top));
+            right: max(10px, env(safe-area-inset-right));
+            width: 42px;
+            height: 42px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, .28);
+            color: #fff;
+            cursor: pointer;
+        }
+        body.playing #fullscreen.supported { display: flex; }
+        #fullscreen svg { width: 22px; height: 22px; }
+
+        #rotate {
+            position: fixed;
+            z-index: 50;
+            left: 50%;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, .55);
+            color: #fff;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        @media (orientation: portrait) and (pointer: coarse) {
+            body.playing #rotate { display: flex; }
+        }
+    </style>
+
+    <script src="{{cookiecutter.cdn}}/browserfs.min.js"></script>
+</head>
+
+<body>
+    <div id="start">
+        <main class="board">
+            <img class="logo" src="logo.png" alt="Thinkin'in">
+            <p class="tagline" data-i18n="tagline">10 math &amp; memory mini-games</p>
+            <button id="play" type="button" disabled data-i18n="loading">Loading...</button>
+            <div class="loading" id="loading" aria-hidden="true"><div class="loading-fill"></div></div>
+            <p class="hint" data-i18n="hint">Mouse, keyboard or touch · Best in landscape</p>
+            <img class="snail" src="snail.png" alt="">
+        </main>
+        <noscript>This game needs JavaScript to run.</noscript>
+    </div>
+
+    <button id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+        </svg>
+    </button>
+
+    <div id="rotate" data-i18n="rotate">↻ Rotate your phone for a bigger board</div>
+
+    <!-- Elements pygbag's scripts expect -->
+    <div id="transfer" align=center>
+        <div id="status"></div>
+        <progress value="0" max="100" id="progress"></progress>
+    </div>
+
+    <canvas class="emscripten" id="canvas" width="1px" height="1px"
+        oncontextmenu="event.preventDefault()" tabindex=1></canvas>
+    <canvas class="emscripten" id="canvas3d" width="{{cookiecutter.width}}px" height="{{cookiecutter.height}}px"
+        oncontextmenu="event.preventDefault()" tabindex=1 hidden></canvas>
+
+    <div id="infobox"></div>
+    <div id=html></div>
+    <div id=crt>
+        <div id="system" hidden></div>
+        <div id=box hidden=true>
+            <div id="info"></div>
+            <iframe id="iframe" name="iframe" src="{{cookiecutter.cdn}}empty.html"
+                sandbox="allow-same-origin allow-scripts" hidden></iframe>
+        </div>
+    </div>
+    <div id="dlg" hidden>
+        <input type="file" id="dlg_multifile" multiple accept="image/*">
+    </div>
+    <div id="pyconsole">
+        <div id="terminal" tabIndex=1 align="left"></div>
+    </div>
+
+    <script type="application/javascript">
+
+    // ---------- text in the page's language ----------
+
+    const TEXT = {
+        en: {
+            tagline: "10 math & memory mini-games",
+            loading: "Loading...",
+            play: "Play",
+            hint: "Mouse, keyboard or touch · Best in landscape",
+            rotate: "↻ Rotate your phone for a bigger board",
+        },
+        es: {
+            // The chalk font draws accented vowels as a TV picture, so the
+            // chalk-font texts (tagline, button) avoid them.
+            tagline: "10 minijuegos para ejercitar la mente",
+            loading: "Cargando...",
+            play: "Jugar",
+            hint: "Ratón, teclado o pantalla táctil · Mejor en horizontal",
+            rotate: "↻ Gira el móvil para ver la pizarra más grande",
+        },
+    }
+    const LANG = (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en"
+    document.documentElement.lang = LANG
+    for (const el of document.querySelectorAll("[data-i18n]"))
+        el.textContent = TEXT[LANG][el.dataset.i18n]
+
+    // ---------- start screen ----------
+
+    const startScreen = document.getElementById("start")
+    const playButton = document.getElementById("play")
+    const fullscreenButton = document.getElementById("fullscreen")
+    const isTouch = matchMedia("(pointer: coarse)").matches
+    const canFullscreen = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+
+    // Called by the Python boot code once the game is loaded.
+    window.thinkinin_ready = () => {
+        playButton.disabled = false
+        playButton.textContent = TEXT[LANG].play
+        document.getElementById("loading").classList.add("done")
+        playButton.focus()
+    }
+
+    // Set when the player presses Play; the Python boot code waits for it.
+    window.thinkinin_play_pressed = false
+
+    function hideStartScreen() {
+        startScreen.classList.add("gone")
+        document.body.classList.add("playing")
+        setTimeout(() => { startScreen.hidden = true }, 400)
+        document.getElementById("canvas").focus()
+    }
+
+    async function enterFullscreen() {
+        const root = document.documentElement
+        try {
+            await (root.requestFullscreen ? root.requestFullscreen() : root.webkitRequestFullscreen())
+            await screen.orientation?.lock?.("landscape")
+        } catch (error) {
+            // Not allowed on this device or browser; the game still fits the window.
+        }
+    }
+
+    function toggleFullscreen() {
+        const active = document.fullscreenElement || document.webkitFullscreenElement
+        if (active)
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+        else
+            enterFullscreen()
+    }
+
+    playButton.addEventListener("click", () => {
+        // The click counts as the interaction browsers require before playing sound.
+        window.MM.UME = true
+        window.thinkinin_play_pressed = true
+        if (isTouch && canFullscreen)
+            enterFullscreen()
+        hideStartScreen()
+    })
+
+    if (canFullscreen)
+        fullscreenButton.classList.add("supported")
+    fullscreenButton.addEventListener("click", toggleFullscreen)
+    document.addEventListener("fullscreenchange", () => setTimeout(window.window_resize, 50))
+
+    // ---------- hooks called by pygbag ----------
+
+    globalThis.__canvas_resized = () => {}
+
+    async function custom_onload(debug_hidden) {
+        // called before anything python is loaded
+        pyconsole.hidden = debug_hidden
+        system.hidden = debug_hidden
+        transfer.hidden = debug_hidden
+        info.hidden = debug_hidden
+        box.hidden = debug_hidden
+    }
+
+    function custom_prerun() {}
+    function custom_postrun() {}
+
+    function debug() {
+        // gain access to the Python console from the browser's dev tools
+        python.config.debug = true
+        custom_onload(false)
+        Module.PyRun_SimpleString("shell.uptime()")
+        window_resize()
+    }
+
+    function info_inline(data) {
+        document.getElementById("info").innerHTML = data
+    }
+    </script>
+</body>
+</html>

@@ -56,10 +56,17 @@ on macOS, `%APPDATA%\thinkinin\` on Windows).
 
 ## Play in the browser
 
-The game also runs in web browsers, compiled to WebAssembly with
-[pygbag](https://pygame-web.github.io/).
+The game also runs in web browsers, on desktop and on phones, compiled to
+WebAssembly with [pygbag](https://pygame-web.github.io/).
 
 **Play online:** https://xinesoft.github.io/thinkinin-game/
+
+- A start screen loads the game and starts it with a Play button.
+- On phones it fills the screen (fullscreen and landscape where the browser
+  allows), and can be added to the home screen as an app.
+- Touch works everywhere, including an on-screen keyboard for the exam's
+  hall-of-fame name.
+- Shared links show a title, description and preview image.
 
 The GitHub Actions workflow in `.github/workflows/pages.yml` runs the tests,
 builds the browser version and publishes it to GitHub Pages on every push to
@@ -68,14 +75,14 @@ builds the browser version and publishes it to GitHub Pages on every push to
 To build it yourself:
 
 ```sh
-scripts/build_web.sh          # build into build/web-src/build/web/
-scripts/build_web.sh serve    # build and play at http://localhost:8000
-scripts/build_web.sh archive  # also make a .zip for itch.io
+scripts/build_web.sh          # build into build/web/
+scripts/build_web.sh serve    # build and play at http://127.0.0.1:8000
 ```
 
-The output folder is plain static files that can go on any web host, such as
-GitHub Pages or itch.io. In the browser, settings and scores are saved in the
-page's local storage. See
+The output folder is plain static files that can go on any web host. Set
+`SITE_URL` when building for a different address, so link previews point to
+the right place. In the browser, settings and scores are saved in the page's
+local storage. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#10-browser-version) for how it works.
 
 ## Project layout
@@ -113,7 +120,9 @@ thinkinin/
 └── assets/           # original images, fonts and audio
 tests/                # rule tests and headless smoke tests
 web/main.py           # browser entry point used by pygbag
+web/template.html     # the web page: start screen, link-preview tags, mobile layout
 scripts/build_web.sh  # builds the browser version
+scripts/make_web_assets.py  # icons, preview image and manifest for the web page
 ```
 
 ## Development
